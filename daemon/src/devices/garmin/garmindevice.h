@@ -39,6 +39,7 @@ public:
 
     QString information(Amazfish::Info i) const override;
     void applyDeviceSetting(Amazfish::Settings s) override;
+    void requestManualHeartrate() const override;
 
 public slots:
 

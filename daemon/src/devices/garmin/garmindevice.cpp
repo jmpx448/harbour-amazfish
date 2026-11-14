@@ -8,6 +8,7 @@
 
 #include <QDateTime>
 #include <QTime>
+#include <QTimer>
 #include <QDomDocument>
 #include <QStringList>
 
@@ -395,6 +396,22 @@ void GarminDevice::refreshInformation()
     emit informationChanged(Amazfish::Info::INFO_HEARTRATE, QString::number(com->heartRate()));
     if (com->handshakeComplete())
         com->getBatteryLevel();
+}
+
+void GarminDevice::requestManualHeartrate() const
+{
+    // Without the "Realtime HRM measurement" setting the watch sends no heart rate. For a manual measurement,
+    // open the realtime heart rate for 30 seconds.
+    CommunicatorV2 *com = mCommunicator.data();
+    if (!com || !com->handshakeComplete() || !(supportedFeatures() & Amazfish::Feature::FEATURE_HRM)
+        || AmazfishConfig::instance()->deviceRealtimeHRMMeasurement())
+        return;
+    qInfo() << Q_FUNC_INFO << "Garmin: realtime heart rate for 30 s";
+    com->registerService(Service::RealtimeHr, true);
+    QTimer::singleShot(30000, com, [com]() {
+        if (!AmazfishConfig::instance()->deviceRealtimeHRMMeasurement())
+            com->closeService(Service::RealtimeHr);
+    });
 }
 
 QString GarminDevice::information(Amazfish::Info i) const
