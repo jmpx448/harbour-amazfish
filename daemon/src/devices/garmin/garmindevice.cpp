@@ -386,7 +386,15 @@ void GarminDevice::sendWeatherToWatch()
 
 void GarminDevice::refreshInformation()
 {
-
+    // The UI asks for this when it starts. The values are sent only when they change, so send the latest ones.
+    CommunicatorV2 *com = mCommunicator.data();
+    if (!com)
+        return;
+    emit informationChanged(Amazfish::Info::INFO_BATTERY, QString::number(com->batteryLevel()));
+    emit informationChanged(Amazfish::Info::INFO_STEPS, QString::number(com->steps()));
+    emit informationChanged(Amazfish::Info::INFO_HEARTRATE, QString::number(com->heartRate()));
+    if (com->handshakeComplete())
+        com->getBatteryLevel();
 }
 
 QString GarminDevice::information(Amazfish::Info i) const
