@@ -3,6 +3,7 @@
 #include "garminnotificationupdatemessage.h"
 #include "garminnotificationdatamessage.h"
 
+#include <algorithm>
 #include <optional>
 #include <QThread>
 
@@ -73,8 +74,12 @@ void GarminNotificationHandler::onNotification(NotificationSpec notification)
     qDebug() << Q_FUNC_INFO << "Garmin: notification isupdate=" <<isUpdate;
     isUpdate = false;
     updateMessage.updateType = isUpdate ? NotificationUpdateType::Modify : NotificationUpdateType::Add;
-    if (m_storedNotifications.size() > 30)
-        m_storedNotifications.erase(m_storedNotifications.end()); //remove the oldest notification TODO: should send a delete notification message to watch!
+    if (m_storedNotifications.size() > 30) {
+        // Remove the oldest notification (ids grow). erase(end()) here was undefined behaviour.
+        // TODO: should send a delete notification message to watch!
+        const QList<qint32> ids = m_storedNotifications.keys();
+        m_storedNotifications.remove(*std::min_element(ids.begin(), ids.end()));
+    }
 
     bool  hasActions = (notification.hasActions);
     if (hasActions) {

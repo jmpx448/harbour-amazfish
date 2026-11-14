@@ -262,7 +262,7 @@ void GarminGfdiMessage::parseProtobufResponse(const QByteArray& data)
 {
     //GarminProtobufStatusMessage msg(data, mCommunicator);
     qDebug() << Q_FUNC_INFO << "Garmin: Received Protobuf response" << data.toHex();
-    if (mCommunicator) mCommunicator->onProtobufMessageReceived(data);
+    if (mCommunicator) mCommunicator->onProtobufMessageReceived(data, MessageId::ProtobufResponse);
 }
 
 void GarminGfdiMessage::parseProtobufRequest(const QByteArray &data)

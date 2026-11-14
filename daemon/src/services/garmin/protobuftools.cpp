@@ -158,7 +158,7 @@ bool parseField(const QByteArray& data,
         // length comes from the wire. A value above INT_MAX turns negative once
         // narrowed, and then it passes any check made on the narrowed value.
         const int remaining = data.size() - cursor;
-        if (remaining <= 0 || length > quint64(remaining)) {
+        if (remaining < 0 || length > quint64(remaining)) {
             qDebug().noquote() << Q_FUNC_INFO
                                << QStringLiteral("Length-delimited field claims %1 bytes but only %2 available (field %3, cursor %4)")
                                       .arg(length)

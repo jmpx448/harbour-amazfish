@@ -35,6 +35,7 @@ public:
     Q_SLOT void authenticated(bool ready);
 
     QString information(Amazfish::Info i) const override;
+    void applyDeviceSetting(Amazfish::Settings s) override;
 
 public slots:
 

@@ -128,6 +128,7 @@ set(SOURCES
 ./src/services/garmin/garminsynchronizationmessage.cpp
 ./src/services/garmin/garminweathermessage.cpp
 ./src/services/garmin/fitweatherencoder.cpp
+./src/services/garmin/garminhttpproxy.cpp
 ./src/services/garmin/garminfilterstatusmessage.cpp
 ./src/services/garmin/garminnotificationupdatemessage.cpp
 ./src/services/garmin/garminnotificationdatamessage.cpp
@@ -284,6 +285,7 @@ set(HEADERS
 ./src/services/garmin/garminsynchronizationmessage.h
 ./src/services/garmin/garminweathermessage.h
 ./src/services/garmin/fitweatherencoder.h
+./src/services/garmin/garminhttpproxy.h
 ./src/services/garmin/garminfilterstatusmessage.h
 ./src/services/garmin/garminnotificationupdatemessage.h
 ./src/services/garmin/garminnotificationdatamessage.h

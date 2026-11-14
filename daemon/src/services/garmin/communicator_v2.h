@@ -18,6 +18,8 @@
 #include "cobscodec.h"
 #include "garminmlr.h"
 #include "weather/currentweather.h"
+
+class GarminHttpProxy;
 #include "garminprotobufmessage.h"
 
 #include <qbledevice.h>
@@ -124,6 +126,9 @@ public:
     void sendRawBytes(const QString &label, const QByteArray &bytes);
     void processSendQueue();
     bool sendMessage(const QString& taskName, const QByteArray& message);
+    // A protobuf answer to the watch's request requestId, in chunks the watch acknowledges.
+    void sendProtobufResponse(quint16 requestId, const QByteArray& protobuf);
+    GarminHttpProxy *httpProxy() { return mHttpProxy; };
 
     // Starts a weather exchange: the definitions first, then the records once
     // the watch has applied them. Both payloads come from the device layer.
@@ -152,7 +157,7 @@ public:
     void onSynchronizationReceived(const SynchronizationMessage& msg);
     void onFilterStatusReceived(const FilterStatusMessage& msg);
     void onWeatherRequestReceived(const WeatherRequestMessage& msg);
-    void onProtobufMessageReceived(const QByteArray& data);
+    void onProtobufMessageReceived(const QByteArray& data, MessageId type = MessageId::ProtobufRequest);
     void onProtobufStatusMessageReceived(const QByteArray& data);
     void onFindPhoneRequest();
     void onFindPhoneCancel();
@@ -247,6 +252,13 @@ private:
 
     QSharedPointer<CommunicatorState> mState;
     QSharedPointer<ProtobufHandler> mProtobufHandler;
+    GarminHttpProxy *mHttpProxy = nullptr;
+    // Protobuf answers being sent: the whole message and how much of it is sent.
+    struct PendingProtobufResponse { QByteArray data; int sent = 0; int lastOffset = -1; };
+    QHash<quint16, PendingProtobufResponse> mPendingProtobufResponses;
+    void sendProtobufResponseChunk(quint16 requestId);
+
+
     QString m_Path;
     QObject *m_device = nullptr;
     bool isFirstConnect=true;

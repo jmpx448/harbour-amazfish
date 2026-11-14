@@ -375,3 +375,16 @@ void GarminDevice::authenticated(bool ready)
         setConnectionState("authfailed");
     }
 }
+
+void GarminDevice::applyDeviceSetting(Amazfish::Settings s)
+{
+    qDebug() << Q_FUNC_INFO << s;
+    // Realtime heart rate: the watch sends it every second while the service is open.
+    if (s == Amazfish::Settings::SETTING_DEVICE_REALTIME_HRM_MEASUREMENT && mCommunicator
+            && (supportedFeatures() & Amazfish::Feature::FEATURE_HRM)) {
+        if (AmazfishConfig::instance()->deviceRealtimeHRMMeasurement())
+            mCommunicator->registerService(Service::RealtimeHr, true);
+        else
+            mCommunicator->closeService(Service::RealtimeHr);
+    }
+}

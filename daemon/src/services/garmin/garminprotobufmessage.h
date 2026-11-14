@@ -43,6 +43,8 @@ public:
     int getDataOffset() { return mDataOffset; };
     Status getStatus() { return mStatus; };
     MessageId getMessageType() {return MessageId::ProtobufResponse; };
+    // The status answers this message type (ProtobufRequest or ProtobufResponse from the watch).
+    void setOriginalMessageType(MessageId type) { mMessageType = type; };
     ProtobufChunkStatus getProtobufChunkStatus() { return mProtobufChunkStatus; };
     ProtobufStatusCode getProtobufStatusCode() { return mProtobufStatusCode; };
     bool isOK() {
@@ -68,6 +70,10 @@ private:
 class GarminProtobufMessage : public GarminGfdiMessage
 {
 public:
+    // Type of an incoming message (ProtobufRequest or ProtobufResponse): its status names it.
+    // Kept apart from mMessageType, which frames outgoing messages.
+    void setIncomingType(MessageId type) { mIncomingType = type; };
+    MessageId incomingType() const { return mIncomingType; };
     /*
     GarminProtobufMessage(CommunicatorV2 *parent) {
         mCommunicator = parent;
@@ -106,6 +112,7 @@ private:
     int mDataOffset = 0;
     int mTotalProtobufLength = 0;
     int mProtobufDataLength = 0;
+    MessageId mIncomingType = MessageId::ProtobufRequest;
     QSharedPointer<GarminProtobufStatusMessage> mStatusMessage;
     QSharedPointer<GarminGfdiMessage> mGarminMessage;
 };

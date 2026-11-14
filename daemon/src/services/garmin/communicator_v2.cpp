@@ -8,6 +8,7 @@
 #include "garminhrmmessage.h"
 #include "garminstepsmessage.h"
 #include "amazfishconfig.h"
+#include "garminhttpproxy.h"
 #include "garmindevicestatusmessage.h"
 
 #include <QtCore/QStringList>
@@ -45,6 +46,7 @@ CommunicatorV2::CommunicatorV2(const QString &path, QObject* parent)
     connect(this, &QBLEService::characteristicRead, this, &CommunicatorV2::characteristicRead);
     // add protobuf Handler
     mProtobufHandler = QSharedPointer<ProtobufHandler>(new ProtobufHandler(this));
+    mHttpProxy = new GarminHttpProxy(this, this);
 
     mState->cobsCodec=new CobsCoDec(this);
 
@@ -243,6 +245,10 @@ void CommunicatorV2::processSendQueue()
 }
 
 bool CommunicatorV2::sendMessage(const QString& taskName, const QByteArray& message) {
+    if (message.isEmpty()) {
+        qDebug() << Q_FUNC_INFO << "Garmin: nothing to send for" << taskName;
+        return false;
+    }
     qDebug() <<Q_FUNC_INFO << "Garmin: Send Message " << taskName << " Content " << message.toHex();
 
     const QByteArray framed = CobsCoDec::encode(message);
@@ -492,7 +498,7 @@ void CommunicatorV2::onWeatherTransferTimeout()
     resetWeatherTransfer();
 }
 
-void CommunicatorV2::onProtobufMessageReceived( const QByteArray& data)
+void CommunicatorV2::onProtobufMessageReceived( const QByteArray& data, MessageId type)
 {
     qDebug() << Q_FUNC_INFO;
     /*
@@ -504,6 +510,7 @@ void CommunicatorV2::onProtobufMessageReceived( const QByteArray& data)
     QSharedPointer<GarminProtobufMessage> followup=QSharedPointer<GarminProtobufMessage>();
     QSharedPointer<GarminProtobufMessage> message=QSharedPointer<GarminProtobufMessage>(new GarminProtobufMessage(data, this));
     QSharedPointer<GarminProtobufMessage> parsed = message->parse();
+    parsed->setIncomingType(type); // the status names the message it answers
     followup = mProtobufHandler->processIncoming(parsed);
     qDebug() << Q_FUNC_INFO << "Garmin: Sendig Ackbytestream " << parsed->getAckByteStream().toHex();
     sendMessage("SEND STATUS", parsed->getAckByteStream()); //send status message
@@ -524,6 +531,28 @@ void CommunicatorV2::onProtobufStatusMessageReceived(const QByteArray& data)
     if (parsed.isNull())
         return;
     qDebug() << Q_FUNC_INFO << "Garmin: Parsed Protobuf Status is " << parsed->getMessageBytes().toHex();
+    // The watch acknowledges a chunk of an answer we are sending: send the next one.
+    // Only a status of a ProtobufResponse for the chunk we sent last moves the answer on: the
+    // watch may repeat a status, and a repeated one must not send a chunk ahead.
+    const quint16 statusRequestId = quint16(parsed->getRequestId());
+    const bool answersResponse = data.size() >= 2 && u16le(data, 0) == quint16(MessageId::ProtobufResponse);
+    if (answersResponse && mPendingProtobufResponses.contains(statusRequestId)) {
+        const PendingProtobufResponse &pending = mPendingProtobufResponses[statusRequestId];
+        const int offset = parsed->getDataOffset();
+        if (offset != pending.lastOffset) {
+            qInfo() << Q_FUNC_INFO << "Garmin: ignoring status of protobuf answer" << statusRequestId
+                     << "offset" << offset << ", last chunk sent at" << pending.lastOffset;
+        } else if (parsed->getProtobufStatusCode() == ProtobufStatusCode::NO_ERROR
+                   || parsed->getProtobufStatusCode() == ProtobufStatusCode::DUPLICATE_PACKET) {
+            // A duplicate means the watch has the chunk already.
+            sendProtobufResponseChunk(statusRequestId);
+        } else {
+            qInfo() << Q_FUNC_INFO << "Garmin: watch refused protobuf answer" << statusRequestId
+                     << "offset" << offset << "code" << int(parsed->getProtobufStatusCode());
+            mPendingProtobufResponses.remove(statusRequestId);
+        }
+        return;
+    }
     followup = mProtobufHandler->processIncoming(parsed);
     qDebug() << Q_FUNC_INFO << "Garmin: protobuf ack byte stream is " << parsed->getAckByteStream().toHex();
     sendMessage("SEND STATUS", parsed->getAckByteStream()); //send status message
@@ -888,8 +917,17 @@ void CommunicatorV2::closeService(Service service) {
     }
     handle = mState->handleByService.value(service);
 
+    // A handle management message like the register request: written as it is, not as a
+    // COBS-framed GFDI message.
     const QByteArray msg = createCloseServiceMessage(service, handle);
-    sendMessage(QStringLiteral("close_%1").arg(serviceToString(service)), msg);
+    if (!mState->characteristicSend) {
+        qDebug() << Q_FUNC_INFO << "Garmin: Can't close service due to missing send characteristic.";
+        return;
+    }
+    QString errorMsg;
+    mState->characteristicSend->writeValue(msg, &errorMsg);
+    if (!errorMsg.isEmpty())
+        qDebug() << Q_FUNC_INFO << "Garmin: could not close Service " << serviceToString(service) << errorMsg;
 }
 
 void CommunicatorV2::registerHandle(Service service, quint8 handle) {
@@ -954,7 +992,11 @@ void CommunicatorV2::registerServices() {
 
     if ((qobject_cast<GarminDevice *>(m_device))->supportedFeatures() &  Amazfish::Feature::FEATURE_SPO2 )
         registerService(Service::RealtimeSpo2, true);
-    if ((qobject_cast<GarminDevice *>(m_device))->supportedFeatures() &  Amazfish::Feature::FEATURE_HRM )
+    // Realtime heart rate makes the watch send a message every second, which keeps the phone
+    // awake: only with the "Realtime HRM measurement" setting, as with the other devices.
+    // GarminDevice::applyDeviceSetting() opens and closes it when the setting changes.
+    if (((qobject_cast<GarminDevice *>(m_device))->supportedFeatures() &  Amazfish::Feature::FEATURE_HRM )
+            && AmazfishConfig::instance()->deviceRealtimeHRMMeasurement())
         registerService(Service::RealtimeHr, true);
     if ((qobject_cast<GarminDevice *>(m_device))->supportedFeatures() &  Amazfish::Feature::FEATURE_STEPS )
         registerService(Service::RealtimeSteps, true);
@@ -987,6 +1029,7 @@ void CommunicatorV2::dispose() {
     }
     mState->mlrCommunicators.clear();
     mProtobufHandler->reset();
+    mPendingProtobufResponses.clear();
     if (mState->characteristicReceive) {
         mState->characteristicReceive->stopNotify();
         disconnect(mState->characteristicReceive.data(),nullptr,this,nullptr);
@@ -1209,3 +1252,41 @@ void CommunicatorV2::saveHRVRecord()
 
 
 
+
+void CommunicatorV2::sendProtobufResponse(quint16 requestId, const QByteArray& protobuf)
+{
+    // Answers that are never acknowledged are not kept forever.
+    if (mPendingProtobufResponses.size() >= 8)
+        mPendingProtobufResponses.clear();
+    PendingProtobufResponse pending;
+    pending.data = protobuf;
+    mPendingProtobufResponses.insert(requestId, pending);
+    // After the status of the request, which is sent once its handler returns.
+    QTimer::singleShot(0, this, [this, requestId]() { sendProtobufResponseChunk(requestId); });
+}
+
+void CommunicatorV2::sendProtobufResponseChunk(quint16 requestId)
+{
+    if (!mPendingProtobufResponses.contains(requestId))
+        return;
+    PendingProtobufResponse &pending = mPendingProtobufResponses[requestId];
+    if (pending.sent >= pending.data.size() && pending.sent > 0) {
+        qInfo() << Q_FUNC_INFO << "Garmin: protobuf answer" << requestId << "sent," << pending.data.size() << "bytes";
+        mPendingProtobufResponses.remove(requestId);
+        return;
+    }
+    // Same chunk size as Gadgetbridge's default (ProtocolBufferHandler, maxChunkSize 375).
+    const int maxChunk = 375;
+    const QByteArray chunk = pending.data.mid(pending.sent, maxChunk);
+    QByteArray payload;
+    writeU16le(payload, requestId);
+    writeU32le(payload, quint32(pending.sent));       // data offset
+    writeU32le(payload, quint32(pending.data.size())); // total protobuf length
+    writeU32le(payload, quint32(chunk.size()));        // protobuf data length
+    payload.append(chunk);
+    qInfo() << Q_FUNC_INFO << "Garmin: protobuf answer" << requestId << "offset" << pending.sent
+             << "chunk" << chunk.size() << "of" << pending.data.size();
+    pending.lastOffset = pending.sent;
+    pending.sent += chunk.size();
+    sendMessage(QStringLiteral("PROTOBUF ANSWER %1").arg(requestId), wrapInGfdiEnvelope(MessageId::ProtobufResponse, payload));
+}

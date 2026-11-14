@@ -2,6 +2,8 @@
 #include "garminprotobufmessage.h"
 #include "garmindevicestatusmessage.h"
 #include "garmincalendarmessage.h"
+#include "garminhttpproxy.h"
+#include "protobuftools.h"
 
 const int MAX_CHUNK_SIZE = 375;
 
@@ -124,6 +126,27 @@ QSharedPointer<GarminProtobufMessage> ProtobufHandler::processIncoming(QSharedPo
              GarminCalendarMessage msg(mCommunicator);
              msg.parse(protobufPayload.mid(2, innerLength), message->getRequestId(), 0);
          }
+         if (fieldNumber==2 && wireType ==2) {
+             // Connect IQ HTTP service: raw requests go to the HTTP proxy, which answers when
+             // the reply comes. The length is a varint: requests are longer than 127 bytes.
+             quint32 field;
+             quint8 type;
+             QByteArray service;
+             int next;
+             if (mCommunicator && mCommunicator->httpProxy()
+                     && parseField(protobufPayload, 0, field, type, service, next))
+                 processed = mCommunicator->httpProxy()->handleService(quint16(message->getRequestId()), service);
+         }
+         if (fieldNumber==7 && wireType ==2) {
+             // Data transfer service: the watch downloads an answer it asked to get by data transfer.
+             quint32 field;
+             quint8 type;
+             QByteArray service;
+             int next;
+             if (mCommunicator && mCommunicator->httpProxy()
+                     && parseField(protobufPayload, 0, field, type, service, next))
+                 processed = mCommunicator->httpProxy()->handleDataTransfer(quint16(message->getRequestId()), service);
+         }
          if (processed) {
              qDebug() << Q_FUNC_INFO << "Garmin: Add ACK with No error";
 
@@ -134,6 +157,7 @@ QSharedPointer<GarminProtobufMessage> ProtobufHandler::processIncoming(QSharedPo
                                                   ProtobufChunkStatus::KEPT,
                                                   ProtobufStatusCode::NO_ERROR,
                                                   true));
+             statusMessage->setOriginalMessageType(message->incomingType());
              message->setStatusMessage(statusMessage);
             } else {
              qDebug() << Q_FUNC_INFO << "Garmin: Add ACK with Unknown Request ID";
@@ -144,10 +168,24 @@ QSharedPointer<GarminProtobufMessage> ProtobufHandler::processIncoming(QSharedPo
                                                   ProtobufChunkStatus::DISCARDED,
                                                   ProtobufStatusCode::UNKNOWN_REQUEST_ID,
                                                   true));
+             statusMessage->setOriginalMessageType(message->incomingType());
              message->setStatusMessage(statusMessage);
          }
          return message;
       }
+    // Not complete yet: acknowledge the chunk, otherwise the watch sends it again and never
+    // the rest (as Gadgetbridge: ProtobufStatusMessage ACK, KEPT, NO_ERROR).
+    qInfo() << Q_FUNC_INFO << "Garmin: protobuf chunk kept" << message->getRequestId()
+             << "offset" << message->getDataOffset() << "of" << totalLength;
+    QSharedPointer<GarminProtobufStatusMessage> statusMessage = QSharedPointer<GarminProtobufStatusMessage>
+            (new GarminProtobufStatusMessage(Status::Ack,
+                                             message->getRequestId(),
+                                             message->getDataOffset(),
+                                             ProtobufChunkStatus::KEPT,
+                                             ProtobufStatusCode::NO_ERROR,
+                                             true));
+    statusMessage->setOriginalMessageType(message->incomingType());
+    message->setStatusMessage(statusMessage);
     return QSharedPointer<GarminProtobufMessage>();
 }
 
