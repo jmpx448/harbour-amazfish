@@ -30,15 +30,15 @@ static const char *SERVICE = SERVICE_NAME_AMAZFISH;
 static const char *PATH = "/application";
 
 // Next to a message, an Android app may post a group summary that only says there are new messages. AppSupport
-// (apkd-bridge) drops Android's summary flag, so known summaries are found by app name and text. A summary has
-// only the default action.
+// (apkd-bridge) drops Android's summary flag, so known summaries are found by the app's package and text. A summary
+// has only the default action.
 static bool isAndroidGroupSummary(const watchfish::Notification *notification)
 {
     static const QHash<QString, QStringList> summaries = {
-        { QStringLiteral("Proton Mail"), { QStringLiteral("Uusia viestejä"), QStringLiteral("New messages") } },
+        { QStringLiteral("ch.protonmail.android"),
+          { QStringLiteral("Uusia viestej\u00e4"), QStringLiteral("New messages") } },
     };
-    if (notification->appId() != QLatin1String("apkd-bridge")
-        || !summaries.value(notification->appName()).contains(notification->body())) {
+    if (!summaries.value(notification->appId()).contains(notification->body())) {
         return false;
     }
     const QStringList actions = notification->actions();
