@@ -91,6 +91,7 @@ public:
         QString summary;
         QString body;
         QString category; // e.g. x-nemo.messaging.im for a chat message
+        bool preview = false; // the phone shows a banner for it
 
         QVariantMap toQVariantMap() const {
             QVariantMap map;
@@ -100,6 +101,7 @@ public:
             map["summary"] = summary;
             map["body"] = body;
             map["category"] = category;
+            map["preview"] = preview;
             return map;
         }
 
@@ -111,6 +113,7 @@ public:
             n.summary = map.value("summary").toString();
             n.body = map.value("body").toString();
             n.category = map.value("category").toString();
+            n.preview = map.value("preview").toBool();
             return n;
         }
     };

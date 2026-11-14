@@ -72,8 +72,7 @@ void GarminNotificationHandler::onNotification(NotificationSpec notification)
     bool isUpdate = addNotificationToQueue(notification);
 
     qDebug() << Q_FUNC_INFO << "Garmin: notification isupdate=" <<isUpdate;
-    isUpdate = false;
-    updateMessage.updateType = isUpdate ? NotificationUpdateType::Modify : NotificationUpdateType::Add;
+    updateMessage.updateType = isUpdate && notification.quietUpdate ? NotificationUpdateType::Modify : NotificationUpdateType::Add;
     if (m_storedNotifications.size() > 30) {
         // Remove the oldest notification (ids grow). erase(end()) here was undefined behaviour.
         // TODO: should send a delete notification message to watch!

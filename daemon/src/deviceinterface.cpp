@@ -285,6 +285,7 @@ void DeviceInterface::onNotification(watchfish::Notification *notification)
     n.summary = notification->summary();
     n.body = notification->body();
     n.category = notification->category();
+    n.preview = !notification->previewSummary().isEmpty() || !notification->previewBody().isEmpty();
 
     QVariantMap notificationSettings = AmazfishConfig::instance()->notificationSettings();
 

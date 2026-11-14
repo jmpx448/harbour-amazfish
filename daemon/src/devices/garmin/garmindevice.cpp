@@ -110,6 +110,8 @@ void GarminDevice::sendAlert(const Amazfish::WatchNotification &notification)
         } else {
             note.id = mWatchNotificationIds.value(notification.id).last();
         }
+        // Without a banner on the phone, an update changes the notification on the watch quietly.
+        note.quietUpdate = update && !notification.preview;
         mNotificationHandler->onNotification(note);
     }
     else qDebug() << Q_FUNC_INFO << "Garmin: No notification handler!";

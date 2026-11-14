@@ -64,6 +64,8 @@ public:
 
     QElapsedTimer timestamp;
     bool retrieved;
+    // An update of a notification the watch has, without a banner on the phone: change it quietly (Modify).
+    bool quietUpdate = false;
 
     QVector<QSharedPointer<Action>> attachedActions;
     // Buttons the watch shows instead of Dismiss (at most 5); see customAction(). position: where the watch
