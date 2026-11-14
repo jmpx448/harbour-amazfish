@@ -82,11 +82,6 @@ void GarminNotificationControlMessage::sendAppAttributes(const QByteArray& data)
         attributes.append(value);
     }
 
-    QByteArray dataPayload;
-    writeU16le(dataPayload, attributes.size()); // messageSize
-    writeU16le(dataPayload, computeCrc16(attributes)); // crc of this (only) chunk
-    writeU16le(dataPayload, 0); // dataOffset
-    dataPayload.append(attributes);
     if (mCommunicator)
-        mCommunicator->sendMessage("NOTIFICATION_APP_ATTRIBUTES", wrapInGfdiEnvelope(MessageId::NotificationData, dataPayload));
+        mCommunicator->sendNotificationData(attributes);
 }

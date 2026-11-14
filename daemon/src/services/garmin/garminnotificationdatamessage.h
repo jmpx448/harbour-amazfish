@@ -15,7 +15,8 @@ public:
         mCommunicator = parent;
     };
 
-    QByteArray getNotificationDataMessage(const NotificationControlMessage& msg, const NotificationSpec& spec);
+    // The attributes the watch asked for; CommunicatorV2::sendNotificationData sends them.
+    QByteArray getNotificationAttributes(const NotificationControlMessage& msg, const NotificationSpec& spec);
 private:
     CommunicatorV2 *mCommunicator = nullptr;
 

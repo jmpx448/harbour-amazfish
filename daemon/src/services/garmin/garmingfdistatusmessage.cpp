@@ -218,7 +218,17 @@ void GarminGfdiStatusMessage::handleNotificationData(const QByteArray &data) {
     qDebug() << Q_FUNC_INFO << "Garmin: Response to NotificationData (0x13AB)" << " Status:" << status << (status == 0 ? "(ACK)" : "(ERROR)");
     qDebug() << Q_FUNC_INFO << "Garmin: Transfer Status:" << transferStatus << transferStatusName(transferStatus);
 
+    if (!(status == 0 && transferStatus == 0)) {
+        qInfo() << Q_FUNC_INFO << "Garmin: watch refused notification data, status" << status
+                << "transfer status" << transferStatus;
+        if (mCommunicator)
+            mCommunicator->cancelNotificationData();
+    }
+
     if (status == 0 && transferStatus == 0) {
+        // The next chunk of a long notification; the final ACK only after the last one.
+        if (mCommunicator && mCommunicator->sendNextNotificationDataChunk())
+            return;
         qDebug() << Q_FUNC_INFO << "Garmin: NotificationData upload confirmed by watch!";
         qDebug() << Q_FUNC_INFO << "Garmin: Now sending final status ACK to complete handshake...";
 

@@ -116,9 +116,9 @@ void GarminNotificationHandler::onNotificationDataRequested(const NotificationCo
     if (m_storedNotifications.contains(msg.notificationId)) {
         spec = m_storedNotifications[msg.notificationId];
         GarminNotificationDataMessage data(m_communicator.data());
-        QByteArray reply = data.getNotificationDataMessage(msg, spec);
         CommunicatorV2 *com = m_communicator.data();
-        if (com)  com->sendMessage("NOTIFICATIO_DATA",reply);
+        if (com)
+            com->sendNotificationData(data.getNotificationAttributes(msg, spec));
     }
 
 }

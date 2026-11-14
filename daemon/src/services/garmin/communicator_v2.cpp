@@ -1030,6 +1030,7 @@ void CommunicatorV2::dispose() {
     mState->mlrCommunicators.clear();
     mProtobufHandler->reset();
     mPendingProtobufResponses.clear();
+    cancelNotificationData();
     if (mState->characteristicReceive) {
         mState->characteristicReceive->stopNotify();
         disconnect(mState->characteristicReceive.data(),nullptr,this,nullptr);
@@ -1252,6 +1253,43 @@ void CommunicatorV2::saveHRVRecord()
 
 
 
+
+void CommunicatorV2::sendNotificationData(const QByteArray& attributes)
+{
+    // A new request replaces one still being sent, as in Gadgetbridge.
+    mNotificationData = attributes;
+    mNotificationDataSent = 0;
+    sendNextNotificationDataChunk();
+}
+
+bool CommunicatorV2::sendNextNotificationDataChunk()
+{
+    if (mNotificationDataSent >= mNotificationData.size()) {
+        cancelNotificationData();
+        return false;
+    }
+    const int offset = mNotificationDataSent;
+    const QByteArray chunk = mNotificationData.mid(offset, 300);
+    mNotificationDataSent += chunk.size();
+
+    // [size of the whole data][crc of the data up to the end of this chunk][offset][chunk]
+    QByteArray payload;
+    writeU16le(payload, mNotificationData.size());
+    writeU16le(payload, computeCrc16(mNotificationData.left(mNotificationDataSent)));
+    writeU16le(payload, offset);
+    payload.append(chunk);
+    if (mNotificationData.size() > 300)
+        qInfo() << Q_FUNC_INFO << "Garmin: notification data offset" << offset << "chunk" << chunk.size()
+                << "of" << mNotificationData.size();
+    sendMessage("NOTIFICATION_DATA", wrapInGfdiEnvelope(MessageId::NotificationData, payload));
+    return true;
+}
+
+void CommunicatorV2::cancelNotificationData()
+{
+    mNotificationData.clear();
+    mNotificationDataSent = 0;
+}
 
 void CommunicatorV2::sendProtobufResponse(quint16 requestId, const QByteArray& protobuf)
 {

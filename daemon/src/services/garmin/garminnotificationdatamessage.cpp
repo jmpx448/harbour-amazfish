@@ -120,7 +120,7 @@ QByteArray encodeNotificationActionsString(NotificationSpec notificationSpec) {
 
 
 
-QByteArray GarminNotificationDataMessage::getNotificationDataMessage(const NotificationControlMessage& msg,const NotificationSpec& spec) {
+QByteArray GarminNotificationDataMessage::getNotificationAttributes(const NotificationControlMessage& msg,const NotificationSpec& spec) {
     qDebug() << Q_FUNC_INFO << "Garmin: Notification Data requested, building packet";
     QByteArray attributes;
     attributes.append(char(msg.command));
@@ -174,12 +174,5 @@ QByteArray GarminNotificationDataMessage::getNotificationDataMessage(const Notif
             attributes.append(tlv);
     }
     attributes.append(messageSizeAttribute);
-
-
-    QByteArray dataPayload;
-    writeU16le(dataPayload, attributes.size()); // messageSize
-    writeU16le(dataPayload, computeCrc16(attributes)); // crc of this (only) chunk
-    writeU16le(dataPayload, 0); // dataOffset
-    dataPayload.append(attributes);
-    return wrapInGfdiEnvelope(MessageId::NotificationData,dataPayload);
+    return attributes;
 }

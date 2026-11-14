@@ -128,6 +128,12 @@ public:
     bool sendMessage(const QString& taskName, const QByteArray& message);
     // A protobuf answer to the watch's request requestId, in chunks the watch acknowledges.
     void sendProtobufResponse(quint16 requestId, const QByteArray& protobuf);
+    // Notification or app attributes (NotificationData) in chunks of 300 bytes, the next one
+    // when the watch has acknowledged the previous one (as Gadgetbridge does). The watch
+    // ignores a long notification sent in one piece.
+    void sendNotificationData(const QByteArray& attributes);
+    bool sendNextNotificationDataChunk(); // false: nothing more to send
+    void cancelNotificationData();
     GarminHttpProxy *httpProxy() { return mHttpProxy; };
 
     // Starts a weather exchange: the definitions first, then the records once
@@ -257,6 +263,9 @@ private:
     struct PendingProtobufResponse { QByteArray data; int sent = 0; int lastOffset = -1; };
     QHash<quint16, PendingProtobufResponse> mPendingProtobufResponses;
     void sendProtobufResponseChunk(quint16 requestId);
+    // NotificationData being sent and how much of it is sent.
+    QByteArray mNotificationData;
+    int mNotificationDataSent = 0;
 
 
     QString m_Path;
