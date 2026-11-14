@@ -7,6 +7,8 @@
 #include "transliterator.h"
 
 #include <QDir>
+#include <QHash>
+#include <QStringList>
 #include <QFile>
 #include <QProcess>
 
@@ -26,6 +28,27 @@ using namespace UserMetricsInput;
 
 static const char *SERVICE = SERVICE_NAME_AMAZFISH;
 static const char *PATH = "/application";
+
+// Next to a message, an Android app may post a group summary that only says there are new messages. AppSupport
+// (apkd-bridge) drops Android's summary flag, so known summaries are found by app name and text. A summary has
+// only the default action.
+static bool isAndroidGroupSummary(const watchfish::Notification *notification)
+{
+    static const QHash<QString, QStringList> summaries = {
+        { QStringLiteral("Proton Mail"), { QStringLiteral("Uusia viestejä"), QStringLiteral("New messages") } },
+    };
+    if (notification->appId() != QLatin1String("apkd-bridge")
+        || !summaries.value(notification->appName()).contains(notification->body())) {
+        return false;
+    }
+    const QStringList actions = notification->actions();
+    for (const QString &action : actions) {
+        if (action != QLatin1String("default")) {
+            return false;
+        }
+    }
+    return true;
+}
 
 DeviceInterface::DeviceInterface()
 {
@@ -249,6 +272,11 @@ HRMService *DeviceInterface::hrmService() const
 
 void DeviceInterface::onNotification(watchfish::Notification *notification)
 {
+    if (isAndroidGroupSummary(notification)) {
+        qInfo() << Q_FUNC_INFO << "Android group summary of" << notification->appName() << "not sent";
+        return;
+    }
+
     Amazfish::WatchNotification n;
     n.id = notification->id();
     n.appId = notification->appId();
