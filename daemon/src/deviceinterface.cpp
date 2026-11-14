@@ -78,6 +78,7 @@ DeviceInterface::DeviceInterface()
 
     //Notifications
     connect(&m_notificationMonitor, &watchfish::NotificationMonitor::notification, this, &DeviceInterface::onNotification);
+    connect(&m_notificationMonitor, &watchfish::NotificationMonitor::notificationClosed, this, &DeviceInterface::onNotificationClosed);
 
     // Alarms ringing on the phone
     connect(&m_notificationMonitor, &watchfish::NotificationMonitor::alarmDialogOpened, this, &DeviceInterface::onAlarmDialogOpened);
@@ -310,6 +311,13 @@ void DeviceInterface::onNotification(watchfish::Notification *notification)
         if (m_notificationBuffer.count() > 10) {
             m_notificationBuffer.dequeue();
         }
+    }
+}
+
+void DeviceInterface::onNotificationClosed(quint32 nid, quint32 reason)
+{
+    if (m_device && m_device->connectionState() == "authenticated") {
+        m_device->sendAlertClosed(nid, reason);
     }
 }
 

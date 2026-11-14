@@ -73,6 +73,8 @@ public:
     virtual void applyDeviceSetting(Amazfish::Settings s);
     virtual void rebootWatch();
     virtual void sendAlert(const Amazfish::WatchNotification &notification) = 0;
+    // A phone notification was closed (reason as in org.freedesktop.Notifications.NotificationClosed).
+    virtual void sendAlertClosed(quint32 nid, quint32 reason);
     virtual void incomingCall(const QString &caller) = 0;
     virtual void incomingCallEnded() = 0;
     // An alarm or reminder rings on the phone. A device that can show buttons answers with phoneAlarmResponse().

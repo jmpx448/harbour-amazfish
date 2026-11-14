@@ -178,6 +178,12 @@ void AbstractDevice::syncCalendar(QList<watchfish::CalendarEvent> &eventlist) {
     Q_UNUSED(eventlist)
 }
 
+void AbstractDevice::sendAlertClosed(quint32 nid, quint32 reason)
+{
+    Q_UNUSED(nid);
+    Q_UNUSED(reason);
+}
+
 void AbstractDevice::phoneAlarm(quint32 cookie, const QString &title, bool canSnooze)
 {
     Q_UNUSED(cookie);

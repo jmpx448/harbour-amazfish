@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QHash>
+#include <QList>
 #include <QSharedPointer>
 #include "abstractdevice.h"
 #include "services/garmin/communicator_v2.h"
@@ -28,6 +29,7 @@ public:
     bool isPairing() {return m_pairing;};
     void sendAlert(const Amazfish::WatchNotification &notification) override;
     void sendWeather(CurrentWeather* weather) override;
+    void sendAlertClosed(quint32 nid, quint32 reason) override;
     void incomingCall(const QString &caller) override;
     void incomingCallEnded() override;
     void setMusicStatus(bool playing, const QString& title, const QString& artist, const QString& album, int duration = 0, int position = 0) override;
@@ -57,7 +59,7 @@ signals:
 private:
     int mSteps = 0;
     qint32 mNextNotificationId = 0;             // next notification id on the watch (see sendAlert)
-    QHash<int, qint32> mWatchNotificationIds;   // phone notification id -> id on the watch
+    QHash<int, QList<qint32>> mWatchNotificationIds; // phone notification id -> its ids on the watch, latest last
     QHash<quint32, qint32> mAlarmNotificationIds; // ringing phone alarm (timed cookie) -> id on the watch
 
     void initialise();

@@ -95,16 +95,37 @@ void GarminDevice::sendAlert(const Amazfish::WatchNotification &notification)
         const QString &category = notification.category;
         const bool chatMessage = category.startsWith(QLatin1String("x-nemo.messaging."))
                 || category == QLatin1String("im") || category.startsWith(QLatin1String("im."));
-        // Id 0: not a phone notification (calendar reminder, Amazfish's own alert).
-        if (chatMessage || notification.id == 0 || !mWatchNotificationIds.contains(notification.id)) {
+        const bool update = !chatMessage && mWatchNotificationIds.contains(notification.id);
+        if (notification.id == 0) {
+            // Not a phone notification (calendar reminder, Amazfish's own alert): always new, never closed.
+            note.id = mNextNotificationId++;
+        } else if (!update) {
             if (mWatchNotificationIds.size() >= 100)
                 mWatchNotificationIds.clear();
-            mWatchNotificationIds.insert(notification.id, mNextNotificationId++);
+            QList<qint32> &ids = mWatchNotificationIds[notification.id];
+            ids.append(mNextNotificationId++);
+            if (ids.size() > 20)
+                ids.removeFirst();
+            note.id = ids.last();
+        } else {
+            note.id = mWatchNotificationIds.value(notification.id).last();
         }
-        note.id = mWatchNotificationIds.value(notification.id);
         mNotificationHandler->onNotification(note);
     }
     else qDebug() << Q_FUNC_INFO << "Garmin: No notification handler!";
+}
+
+void GarminDevice::sendAlertClosed(quint32 nid, quint32 reason)
+{
+    // Closed by the user or by the app (e.g. a chat read on the phone): remove it, and for a chat all its messages,
+    // from the watch too. A notification that only expired on the phone (reason 1) stays on the watch.
+    if (reason != 2 && reason != 3)
+        return;
+    if (!mNotificationHandler || !mWatchNotificationIds.contains(int(nid)))
+        return;
+    const QList<qint32> ids = mWatchNotificationIds.take(int(nid));
+    for (qint32 id : ids)
+        mNotificationHandler->removeNotification(id);
 }
 
 void GarminDevice::incomingCall(const QString &caller)
