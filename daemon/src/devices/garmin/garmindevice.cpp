@@ -190,14 +190,22 @@ void GarminDevice::phoneAlarm(quint32 cookie, const QString &title, bool canSnoo
     if (!mAlarmNotificationIds.contains(cookie))
         mAlarmNotificationIds.insert(cookie, mNextNotificationId++);
 
-    NotificationSpec note = NotificationSpec::create(mAlarmNotificationIds.value(cookie), NotificationType::GenericAlarmClock);
+    // As a call, the watch shows the buttons at its own buttons: accept (green, START) dismisses and reject (red)
+    // snoozes, but without their titles. As a notification, the buttons are in a menu with their titles.
+    const bool asCall = AmazfishConfig::instance()->devicePhoneAlarmAsCall();
+    NotificationSpec note = NotificationSpec::create(mAlarmNotificationIds.value(cookie),
+        asCall ? NotificationType::GenericPhone : NotificationType::GenericAlarmClock);
     note.title = title.isEmpty() ? tr("Alarm") : title;
     note.body = QTime::currentTime().toString(QStringLiteral("HH:mm"));
     note.sourceName = tr("Alarm");
-    // The watch shows the buttons in a menu. Their order gives the index in onNotificationCustomAction().
-    note.customActions << NotificationSpec::CustomAction{tr("Dismiss"), quint8(NotificationAction::CUSTOM_ACTION_1), 0};
+    // The order of the buttons gives the index in onNotificationCustomAction(). Positions: 2 right, 4 left.
+    const NotificationAction dismiss
+        = asCall ? NotificationAction::ACCEPT_INCOMING_CALL : NotificationAction::CUSTOM_ACTION_1;
+    const NotificationAction snooze
+        = asCall ? NotificationAction::REJECT_INCOMING_CALL : NotificationAction::CUSTOM_ACTION_2;
+    note.customActions << NotificationSpec::CustomAction{tr("Dismiss"), quint8(dismiss), quint8(asCall ? 2 : 0)};
     if (canSnooze)
-        note.customActions << NotificationSpec::CustomAction{tr("Snooze"), quint8(NotificationAction::CUSTOM_ACTION_2), 0};
+        note.customActions << NotificationSpec::CustomAction{tr("Snooze"), quint8(snooze), quint8(asCall ? 4 : 0)};
     mNotificationHandler->onNotification(note);
 }
 

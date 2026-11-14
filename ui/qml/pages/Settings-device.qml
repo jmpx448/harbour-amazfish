@@ -99,6 +99,16 @@ PagePL {
                 }
             }
 
+            TextSwitchPL {
+                id: chkPhoneAlarmAsCall
+                width: parent.width
+                text: qsTr("Phone alarm as a call")
+                description: qsTr("Garmin: dismiss and snooze with the call buttons, without a menu")
+                Component.onCompleted: {
+                    chkPhoneAlarmAsCall.checked = AmazfishConfig.devicePhoneAlarmAsCall
+                }
+            }
+
             ButtonPL {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("Huami Display Items")
@@ -143,6 +153,7 @@ PagePL {
         AmazfishConfig.deviceDistanceUnit = cboDistanceUnit.currentIndex;
         AmazfishConfig.deviceDisconnectNotification = chkDisconnectNotification.checked;
         AmazfishConfig.deviceRealtimeHRMMeasurement = chkRealtimeHRMMeasuerement.checked;
+        AmazfishConfig.devicePhoneAlarmAsCall = chkPhoneAlarmAsCall.checked;
 
         tmrSetDelay.start();
     }
