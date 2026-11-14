@@ -90,6 +90,7 @@ public:
         QString appName;
         QString summary;
         QString body;
+        QString category; // e.g. x-nemo.messaging.im for a chat message
 
         QVariantMap toQVariantMap() const {
             QVariantMap map;
@@ -98,6 +99,7 @@ public:
             map["appName"] = appName;
             map["summary"] = summary;
             map["body"] = body;
+            map["category"] = category;
             return map;
         }
 
@@ -108,6 +110,7 @@ public:
             n.appName = map.value("appName").toString();
             n.summary = map.value("summary").toString();
             n.body = map.value("body").toString();
+            n.category = map.value("category").toString();
             return n;
         }
     };

@@ -2,6 +2,7 @@
 #define GARMIN_DEVICE__H
 
 #include <QObject>
+#include <QHash>
 #include <QSharedPointer>
 #include "abstractdevice.h"
 #include "services/garmin/communicator_v2.h"
@@ -51,6 +52,8 @@ signals:
 
 private:
     int mSteps = 0;
+    qint32 mNextNotificationId = 0;             // next notification id on the watch (see sendAlert)
+    QHash<int, qint32> mWatchNotificationIds;   // phone notification id -> id on the watch
 
     void initialise();
     void onWeatherRequestReceived();

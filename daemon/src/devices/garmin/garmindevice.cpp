@@ -6,6 +6,7 @@
 #include "services/garmin/garmintypes.h"
 #include "services/garmin/garminweathermessage.h"
 
+#include <QDateTime>
 #include <QDomDocument>
 #include <QStringList>
 
@@ -24,6 +25,9 @@ GarminDevice::GarminDevice(const QString &pairedName, QObject *parent) : Abstrac
     qDebug() << Q_FUNC_INFO << pairedName;
     connect(this, &QBLEDevice::propertiesChanged, this, &GarminDevice::onPropertiesChanged, Qt::UniqueConnection);
     m_pairing= false;
+    // Start from the time, so that ids stay new when the daemon restarts and the watch still
+    // keeps notifications sent before.
+    mNextNotificationId = qint32((QDateTime::currentMSecsSinceEpoch() / 1000) & 0x3FFFFFFF);
 }
 
 Amazfish::Features GarminDevice::supportedFeatures() const
@@ -81,7 +85,21 @@ void GarminDevice::sendAlert(const Amazfish::WatchNotification &notification)
         else if (notification.appName=="Calendar")
             note.notificationType=NotificationType::GenericCalendar;
         else note.notificationType = NotificationType::Generic;
-        note.id=notification.id;
+        // The watch replaces a notification it already has with the same id. Chat apps (Jolla
+        // Messages, Threesea) keep one notification per conversation and replace its text with
+        // each new message, so a chat message gets a new id on the watch and the earlier
+        // messages stay readable there. Other notifications that change (e.g. a list) keep
+        // their id, so the watch shows only the latest text.
+        const QString &category = notification.category;
+        const bool chatMessage = category.startsWith(QLatin1String("x-nemo.messaging."))
+                || category == QLatin1String("im") || category.startsWith(QLatin1String("im."));
+        // Id 0: not a phone notification (calendar reminder, Amazfish's own alert).
+        if (chatMessage || notification.id == 0 || !mWatchNotificationIds.contains(notification.id)) {
+            if (mWatchNotificationIds.size() >= 100)
+                mWatchNotificationIds.clear();
+            mWatchNotificationIds.insert(notification.id, mNextNotificationId++);
+        }
+        note.id = mWatchNotificationIds.value(notification.id);
         mNotificationHandler->onNotification(note);
     }
     else qDebug() << Q_FUNC_INFO << "Garmin: No notification handler!";
