@@ -178,6 +178,18 @@ void AbstractDevice::syncCalendar(QList<watchfish::CalendarEvent> &eventlist) {
     Q_UNUSED(eventlist)
 }
 
+void AbstractDevice::phoneAlarm(quint32 cookie, const QString &title, bool canSnooze)
+{
+    Q_UNUSED(cookie);
+    Q_UNUSED(title);
+    Q_UNUSED(canSnooze);
+}
+
+void AbstractDevice::phoneAlarmStopped(quint32 cookie)
+{
+    Q_UNUSED(cookie);
+}
+
 
 void AbstractDevice::enableFeature(Amazfish::Feature feature)
 {

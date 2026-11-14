@@ -127,9 +127,17 @@ void GarminNotificationHandler::onNotificationPerformAction(const NotificationCo
 {
     qDebug() << Q_FUNC_INFO << "Garmin: Notification Action requested " <<msg.data.toHex() ;
 
-    if (m_storedNotifications.contains(msg.notificationId)) {
+    if (m_storedNotifications.contains(msg.notificationId) && !msg.data.isEmpty()) {
         quint8 action = msg.data[0];
         qDebug() << Q_FUNC_INFO << "Garmin: Notification exists, checking for action: " << action;
+        const QList<NotificationSpec::CustomAction> customActions = m_storedNotifications[msg.notificationId].customActions;
+        for (int i = 0; i < customActions.size(); ++i) {
+            if (customActions.at(i).code == action) {
+                emit customAction(msg.notificationId, i);
+                removeNotification(msg.notificationId);
+                return;
+            }
+        }
         switch (action) {
             case (quint16)NotificationAction::DISMISS_NOTIFICATION:
                 removeNotification(msg.notificationId);

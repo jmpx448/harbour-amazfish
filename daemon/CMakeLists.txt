@@ -66,6 +66,7 @@ set(SOURCES
 ./src/harbour-amazfish-daemon.cpp
 ./src/huamiweathercondition.cpp
 ./src/navigationinterface.cpp
+./src/phonealarms.cpp
 ./src/operations/abstractfetchoperation.cpp
 ./src/operations/abstractoperation.cpp
 ./src/operations/huami/activityfetchoperation.cpp
@@ -221,6 +222,7 @@ set(HEADERS
 ./src/devices/dk08device.h
 ./src/huamiweathercondition.h
 ./src/navigationinterface.h
+./src/phonealarms.h
 ./src/operations/abstractfetchoperation.h
 ./src/operations/abstractoperation.h
 ./src/operations/huami/activityfetchoperation.h

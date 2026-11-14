@@ -28,6 +28,7 @@
 #include "libwatchfish/voicecallcontroller.h"
 #include "navigationinterface.h"
 #include "achievements.h"
+#include "phonealarms.h"
 
 class HRMService;
 class MiBand2Service;
@@ -131,6 +132,8 @@ private:
     
     Q_SLOT void onNotification(watchfish::Notification *notification);
     Q_SLOT void onRingingChanged();
+    Q_SLOT void onAlarmDialogOpened(quint32 cookie, const QString &title, bool canSnooze);
+    Q_SLOT void onPhoneAlarmStopped(quint32 cookie);
     Q_SLOT void onConnectionStateChanged();
     Q_SLOT void slot_informationChanged(Amazfish::Info infokey, const QString &infovalue);
     Q_SLOT void musicChanged();
@@ -148,6 +151,7 @@ private:
     watchfish::VoiceCallController m_voiceCallController;
 #endif
     watchfish::NotificationMonitor m_notificationMonitor;
+    PhoneAlarms m_phoneAlarms;
     watchfish::CalendarSource m_calendarSource;
     watchfish::SoundProfile m_soundProfile;
 

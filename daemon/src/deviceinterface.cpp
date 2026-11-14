@@ -45,6 +45,7 @@ DeviceInterface::DeviceInterface()
         connect(m_device, &AbstractDevice::informationChanged, this, &DeviceInterface::slot_informationChanged, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::deviceEvent, this, &DeviceInterface::deviceEvent, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::weatherRequested, this, &DeviceInterface::onWeatherRequested, Qt::UniqueConnection);
+        connect(m_device, &AbstractDevice::phoneAlarmResponse, &m_phoneAlarms, &PhoneAlarms::respond, Qt::UniqueConnection);
     }
 
     //Create the DBUS HRM Interface
@@ -54,6 +55,11 @@ DeviceInterface::DeviceInterface()
 
     //Notifications
     connect(&m_notificationMonitor, &watchfish::NotificationMonitor::notification, this, &DeviceInterface::onNotification);
+
+    // Alarms ringing on the phone
+    connect(&m_notificationMonitor, &watchfish::NotificationMonitor::alarmDialogOpened, this, &DeviceInterface::onAlarmDialogOpened);
+    connect(&m_notificationMonitor, &watchfish::NotificationMonitor::alarmDialogClosed, &m_phoneAlarms, &PhoneAlarms::closed);
+    connect(&m_phoneAlarms, &PhoneAlarms::stopped, this, &DeviceInterface::onPhoneAlarmStopped);
 
     // Calls
 #if defined(MER_EDITION_SAILFISH) || defined(UUITK_EDITION)
@@ -188,6 +194,7 @@ QString DeviceInterface::pair(const QString &name, const QString &deviceType, co
         connect(m_device, &AbstractDevice::informationChanged, this, &DeviceInterface::slot_informationChanged, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::deviceEvent, this, &DeviceInterface::deviceEvent, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::weatherRequested, this, &DeviceInterface::onWeatherRequested, Qt::UniqueConnection);
+        connect(m_device, &AbstractDevice::phoneAlarmResponse, &m_phoneAlarms, &PhoneAlarms::respond, Qt::UniqueConnection);
         m_device->pair();
         m_autoreconnect = true;
         return "pairing";
@@ -275,6 +282,28 @@ void DeviceInterface::onNotification(watchfish::Notification *notification)
         if (m_notificationBuffer.count() > 10) {
             m_notificationBuffer.dequeue();
         }
+    }
+}
+
+void DeviceInterface::onAlarmDialogOpened(quint32 cookie, const QString &title, bool canSnooze)
+{
+    qInfo() << Q_FUNC_INFO << "Phone alarm" << cookie << "rings";
+    m_phoneAlarms.opened(cookie);
+    if (!m_device || m_device->connectionState() != "authenticated") {
+        return;
+    }
+    if (AmazfishConfig::instance()->appTransliterate()) {
+        m_device->phoneAlarm(cookie, Transliterator::convert(title), canSnooze);
+    } else {
+        m_device->phoneAlarm(cookie, title, canSnooze);
+    }
+}
+
+void DeviceInterface::onPhoneAlarmStopped(quint32 cookie)
+{
+    qInfo() << Q_FUNC_INFO << "Phone alarm" << cookie << "stopped";
+    if (m_device) {
+        m_device->phoneAlarmStopped(cookie);
     }
 }
 

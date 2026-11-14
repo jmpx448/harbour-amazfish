@@ -31,6 +31,8 @@ public:
     void incomingCall(const QString &caller) override;
     void incomingCallEnded() override;
     void setMusicStatus(bool playing, const QString& title, const QString& artist, const QString& album, int duration = 0, int position = 0) override;
+    void phoneAlarm(quint32 cookie, const QString &title, bool canSnooze) override;
+    void phoneAlarmStopped(quint32 cookie) override;
 
     AbstractFirmwareInfo *firmwareInfo(const QByteArray &bytes, const QString &path) override;
     Q_SLOT void authenticated(bool ready);
@@ -46,6 +48,7 @@ public slots:
     void onFindPhoneRequested();
     void onFindPhoneCancelled();
     void onMusicControlCommand(quint8 command);
+    void onNotificationCustomAction(qint32 notificationId, int index);
 
 signals:
     void sendAlertToDevice(NotificationSpec &note);
@@ -54,6 +57,7 @@ private:
     int mSteps = 0;
     qint32 mNextNotificationId = 0;             // next notification id on the watch (see sendAlert)
     QHash<int, qint32> mWatchNotificationIds;   // phone notification id -> id on the watch
+    QHash<quint32, qint32> mAlarmNotificationIds; // ringing phone alarm (timed cookie) -> id on the watch
 
     void initialise();
     void onWeatherRequestReceived();

@@ -102,6 +102,19 @@ QByteArray encodeNotificationAction(NotificationAction notificationAction, QStri
 QByteArray encodeNotificationActionsString(NotificationSpec notificationSpec) {
     qDebug() << Q_FUNC_INFO << "Garmin: Building Notification Actions, notification type " <<(quint16)notificationSpec.notificationType;
     QByteArray outputStream;
+    if (!notificationSpec.customActions.isEmpty()) {
+        const int count = qMin(notificationSpec.customActions.size(), 5);
+        outputStream.append(char(count));
+        for (int i = 0; i < count; ++i) {
+            const NotificationSpec::CustomAction &custom = notificationSpec.customActions.at(i);
+            const QByteArray title = custom.title.toUtf8();
+            outputStream.append(char(custom.code));
+            outputStream.append(char(custom.position));
+            outputStream.append(char(title.size()));
+            outputStream.append(title);
+        }
+        return outputStream;
+    }
     if (notificationSpec.notificationType == NotificationType::GenericPhone) {
         qDebug() << Q_FUNC_INFO << "Garmin: Building Notification Actions for Phone Call";
          outputStream.append(char(2)); // Two actions: ommit Reply as it cannot be handled

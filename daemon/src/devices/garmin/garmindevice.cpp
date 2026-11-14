@@ -7,6 +7,7 @@
 #include "services/garmin/garminweathermessage.h"
 
 #include <QDateTime>
+#include <QTime>
 #include <QDomDocument>
 #include <QStringList>
 
@@ -181,6 +182,40 @@ void GarminDevice::setMusicStatus(bool playing, const QString& title, const QStr
     mCommunicator->sendMessage("MUSIC UPDATE", wrapInGfdiEnvelope(MessageId::MusicControlEntityUpdate, payload));
 }
 
+void GarminDevice::phoneAlarm(quint32 cookie, const QString &title, bool canSnooze)
+{
+    if (!mNotificationHandler)
+        return;
+    // The dialog can open again for the same alarm; then the watch replaces the notification.
+    if (!mAlarmNotificationIds.contains(cookie))
+        mAlarmNotificationIds.insert(cookie, mNextNotificationId++);
+
+    NotificationSpec note = NotificationSpec::create(mAlarmNotificationIds.value(cookie), NotificationType::GenericAlarmClock);
+    note.title = title.isEmpty() ? tr("Alarm") : title;
+    note.body = QTime::currentTime().toString(QStringLiteral("HH:mm"));
+    note.sourceName = tr("Alarm");
+    // The watch shows the buttons in a menu. Their order gives the index in onNotificationCustomAction().
+    note.customActions << NotificationSpec::CustomAction{tr("Dismiss"), quint8(NotificationAction::CUSTOM_ACTION_1), 0};
+    if (canSnooze)
+        note.customActions << NotificationSpec::CustomAction{tr("Snooze"), quint8(NotificationAction::CUSTOM_ACTION_2), 0};
+    mNotificationHandler->onNotification(note);
+}
+
+void GarminDevice::phoneAlarmStopped(quint32 cookie)
+{
+    if (mNotificationHandler && mAlarmNotificationIds.contains(cookie))
+        mNotificationHandler->removeNotification(mAlarmNotificationIds.take(cookie));
+}
+
+void GarminDevice::onNotificationCustomAction(qint32 notificationId, int index)
+{
+    const quint32 cookie = mAlarmNotificationIds.key(notificationId, 0);
+    if (cookie == 0)
+        return;
+    mAlarmNotificationIds.remove(cookie);
+    emit phoneAlarmResponse(cookie, index == 1);
+}
+
 void GarminDevice::onPropertiesChanged(QString interface, QVariantMap map, QStringList list)
 {
     qDebug() << Q_FUNC_INFO << interface << map << list;
@@ -281,6 +316,7 @@ QBLEService *GarminDevice::drv_createService(const QString &uuid, const QString 
         connect(com.data(), &CommunicatorV2::findPhoneRequested, this, &GarminDevice::onFindPhoneRequested, Qt::UniqueConnection);
         connect(com.data(), &CommunicatorV2::findPhoneCancelled, this, &GarminDevice::onFindPhoneCancelled, Qt::UniqueConnection);
         connect(com.data(), &CommunicatorV2::musicControlCommand, this, &GarminDevice::onMusicControlCommand, Qt::UniqueConnection);
+        connect(mNotificationHandler.data(), &GarminNotificationHandler::customAction, this, &GarminDevice::onNotificationCustomAction, Qt::UniqueConnection);
         setConnectionState("authenticated");
         return com.data();
     }

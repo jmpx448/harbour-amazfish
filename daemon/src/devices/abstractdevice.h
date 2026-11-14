@@ -75,6 +75,10 @@ public:
     virtual void sendAlert(const Amazfish::WatchNotification &notification) = 0;
     virtual void incomingCall(const QString &caller) = 0;
     virtual void incomingCallEnded() = 0;
+    // An alarm or reminder rings on the phone. A device that can show buttons answers with phoneAlarmResponse().
+    virtual void phoneAlarm(quint32 cookie, const QString &title, bool canSnooze);
+    // The alarm no longer rings: it was answered or closed.
+    virtual void phoneAlarmStopped(quint32 cookie);
     virtual void syncCalendar(QList<watchfish::CalendarEvent> &eventlist);
     virtual void enableFeature(Amazfish::Feature feature);
     virtual void setMusicStatus(bool playing, const QString &title, const QString &artist, const QString &album, int duration = 0, int position = 0);
@@ -99,6 +103,7 @@ public:
     Q_SIGNAL void informationChanged(Amazfish::Info key, const QString& val);
     Q_SIGNAL void deviceEvent(Event event);
     Q_SIGNAL void weatherRequested();
+    Q_SIGNAL void phoneAlarmResponse(quint32 cookie, bool snooze);
 
 protected:
     bool m_pairing = false;

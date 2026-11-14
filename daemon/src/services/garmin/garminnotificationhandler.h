@@ -8,6 +8,7 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QQueue>
+#include <QList>
 
 #include "communicator_v2.h"
 #include"garminnotificationupdatemessage.h"
@@ -65,6 +66,14 @@ public:
     bool retrieved;
 
     QVector<QSharedPointer<Action>> attachedActions;
+    // Buttons the watch shows instead of Dismiss (at most 5); see customAction(). position: where the watch
+    // shows the button (bits: 1 bottom, 2 right, 4 left), 0: in the menu.
+    struct CustomAction {
+        QString title;
+        quint8 code;
+        quint8 position;
+    };
+    QList<CustomAction> customActions;
 
     static NotificationSpec create(qint32 id, NotificationType type)
     {
@@ -248,6 +257,8 @@ public slots:
 signals:
     void acceptIncomingCall();
     void rejectIncomingCall();
+    // The button customActions[index] of a notification was pressed on the watch.
+    void customAction(qint32 notificationId, int index);
 };
 
 #endif //_GARMINNOTIFICATIONHANDLER_H
