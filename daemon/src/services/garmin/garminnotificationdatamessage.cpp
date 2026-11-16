@@ -27,7 +27,7 @@ bool notificationAttributeHasAdditionalParams(quint8 code)
 // std::nullopt means "we don't supply this attribute" (the TLV is omitted
 // entirely, matching how Gadgetbridge just skips ATTACHMENTS/etc. when the
 // notification doesn't have one).
-std::optional<QByteArray> notificationAttributeValue(quint8 code, int maxLength, const QString &appIdentifier, const QString &title, const QString &message)
+std::optional<QByteArray> notificationAttributeValue(quint8 code, int maxLength, const QString &appIdentifier, const QString &title, const QString &subtitle, const QString &message)
 {
     QString text;
     switch (code) {
@@ -38,7 +38,7 @@ std::optional<QByteArray> notificationAttributeValue(quint8 code, int maxLength,
         text = title;
         break;
     case NOTIF_ATTR_SUBTITLE:
-        text = QString();
+        text = subtitle;
         break;
     case NOTIF_ATTR_MESSAGE:
         text = message;
@@ -159,7 +159,7 @@ QByteArray GarminNotificationDataMessage::getNotificationAttributes(const Notifi
         }
 
         // Now get the value for the data to return
-        const std::optional<QByteArray> value = notificationAttributeValue(code, maxLength, spec.sourceName, spec.title, spec.body);
+        const std::optional<QByteArray> value = notificationAttributeValue(code, maxLength, spec.sourceName, spec.title, spec.subtitle, spec.body);
         if (!value)
             continue;
 

@@ -302,6 +302,12 @@ void DeviceInterface::onNotification(watchfish::Notification *notification)
         qDebug() << Q_FUNC_INFO << "Notification " << app_slug << " disabled in settings";
         return;
     }
+
+    // The app's name on the watch: its own, or one set in the notification settings (an empty
+    // one shows none).
+    const QVariantMap notificationNames = AmazfishConfig::instance()->notificationNames();
+    n.appLabel = notificationNames.contains(app_slug) ? notificationNames.value(app_slug).toString()
+                                                      : n.appName;
     if (m_device && m_device->connectionState() == "authenticated" && m_device->supportsFeature(Amazfish::Feature::FEATURE_ALERT)){
         qDebug() << Q_FUNC_INFO << "Sending alert to device";
         sendAlert(n);
@@ -1348,6 +1354,7 @@ void DeviceInterface::sendAlert(const Amazfish::WatchNotification &notification,
             t.appName = Transliterator::convert(notification.appName);
             t.summary = Transliterator::convert(notification.summary);
             t.body = Transliterator::convert(notification.body);
+            t.appLabel = Transliterator::convert(notification.appLabel);
         }
         m_device->sendAlert(t);
 

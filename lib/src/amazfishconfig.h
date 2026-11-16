@@ -195,6 +195,8 @@ public:
     STRING_OPTION(QStringLiteral("fitpub/password"),     fitpubPassword,     setFitpubPassword,    "")
 
     MAP_OPTION(QStringLiteral("app/notificationSettings"), notificationSettings, setNotificationSettings, QVariantMap())
+    // Names of one's own for apps on the watch, keyed as notificationSettings; empty: no name.
+    MAP_OPTION(QStringLiteral("app/notificationNames"), notificationNames, setNotificationNames, QVariantMap())
 
 private:
     using signal_ptr = void(AmazfishConfig::*)();

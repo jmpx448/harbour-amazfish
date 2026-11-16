@@ -53,6 +53,7 @@ public:
     NotificationType notificationType;
 
     QString title;
+    QString subtitle;
     QString body;
     QString sender;
     QString phoneNumber;

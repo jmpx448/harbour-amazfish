@@ -92,6 +92,7 @@ public:
         QString body;
         QString category; // e.g. x-nemo.messaging.im for a chat message
         bool preview = false; // the phone shows a banner for it
+        QString appLabel; // the app's name on the watch (notification settings); empty: none
 
         QVariantMap toQVariantMap() const {
             QVariantMap map;
@@ -102,6 +103,7 @@ public:
             map["body"] = body;
             map["category"] = category;
             map["preview"] = preview;
+            map["appLabel"] = appLabel;
             return map;
         }
 
@@ -114,6 +116,7 @@ public:
             n.body = map.value("body").toString();
             n.category = map.value("category").toString();
             n.preview = map.value("preview").toBool();
+            n.appLabel = map.value("appLabel").toString();
             return n;
         }
     };

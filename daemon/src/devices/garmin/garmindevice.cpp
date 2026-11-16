@@ -76,6 +76,8 @@ void GarminDevice::sendAlert(const Amazfish::WatchNotification &notification)
         note.body = notification.body;
         note.sourceName = notification.appName;
         note.title = notification.summary;
+        // The watch shows the subtitle below the title, in smaller text.
+        note.subtitle = notification.appLabel;
         // Configure notification type based on Appname (small list so far, needs to be extended);
         if (notification.appName=="Whisperfish")
             note.notificationType=NotificationType::GenericSocial;
