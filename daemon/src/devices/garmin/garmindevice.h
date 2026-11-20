@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QHash>
+#include <QSet>
 #include <QList>
 #include <QSharedPointer>
 #include "abstractdevice.h"
@@ -61,6 +62,7 @@ private:
     qint32 mNextNotificationId = 0;             // next notification id on the watch (see sendAlert)
     QHash<int, QList<qint32>> mWatchNotificationIds; // phone notification id -> its ids on the watch, latest last
     QHash<quint32, qint32> mAlarmNotificationIds; // ringing phone alarm (timed cookie) -> id on the watch
+    QSet<quint32> mAlarmsWithoutSnooze; // ringing phone alarms that are only dismissed (a timer)
 
     void initialise();
     void onWeatherRequestReceived();

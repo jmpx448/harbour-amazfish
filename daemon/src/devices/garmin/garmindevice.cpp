@@ -230,13 +230,21 @@ void GarminDevice::phoneAlarm(quint32 cookie, const QString &title, bool canSnoo
     const NotificationAction snooze
         = asCall ? NotificationAction::REJECT_INCOMING_CALL : NotificationAction::CUSTOM_ACTION_2;
     note.customActions << NotificationSpec::CustomAction{tr("Dismiss"), quint8(dismiss), quint8(asCall ? 2 : 0)};
-    if (canSnooze)
+    if (canSnooze) {
+        mAlarmsWithoutSnooze.remove(cookie);
         note.customActions << NotificationSpec::CustomAction{tr("Snooze"), quint8(snooze), quint8(asCall ? 4 : 0)};
+    } else {
+        mAlarmsWithoutSnooze.insert(cookie);
+        // As a call the watch always shows the red button too: there it dismisses as well.
+        if (asCall)
+            note.customActions << NotificationSpec::CustomAction{tr("Dismiss"), quint8(snooze), 4};
+    }
     mNotificationHandler->onNotification(note);
 }
 
 void GarminDevice::phoneAlarmStopped(quint32 cookie)
 {
+    mAlarmsWithoutSnooze.remove(cookie);
     if (mNotificationHandler && mAlarmNotificationIds.contains(cookie))
         mNotificationHandler->removeNotification(mAlarmNotificationIds.take(cookie));
 }
@@ -247,7 +255,9 @@ void GarminDevice::onNotificationCustomAction(qint32 notificationId, int index)
     if (cookie == 0)
         return;
     mAlarmNotificationIds.remove(cookie);
-    emit phoneAlarmResponse(cookie, index == 1);
+    const bool dismissOnly = mAlarmsWithoutSnooze.remove(cookie);
+    const bool snooze = index == 1 && !dismissOnly;
+    emit phoneAlarmResponse(cookie, snooze);
 }
 
 void GarminDevice::onPropertiesChanged(QString interface, QVariantMap map, QStringList list)
