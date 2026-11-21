@@ -817,9 +817,7 @@ void CommunicatorV2::processRegisterMlResp(const QByteArray& payload) {
         mBatteryRequestPending = false;
         getBatteryLevel();
         // The watch fetches the quick replies again (they may have changed in the settings).
-        QSharedPointer<GarminProtobufMessage> replies = mProtobufHandler->prepareProtobufRequest(GarminQuickReplies::listChanged());
-        if (replies)
-            sendMessage("QUICK REPLIES CHANGED", replies->getOutgoingMessage());
+        sendQuickRepliesChanged();
     }
 
     // Register callback services
@@ -1332,4 +1330,11 @@ void CommunicatorV2::sendProtobufResponseChunk(quint16 requestId)
     pending.lastOffset = pending.sent;
     pending.sent += chunk.size();
     sendMessage(QStringLiteral("PROTOBUF ANSWER %1").arg(requestId), wrapInGfdiEnvelope(MessageId::ProtobufResponse, payload));
+}
+
+void CommunicatorV2::sendQuickRepliesChanged()
+{
+    QSharedPointer<GarminProtobufMessage> replies = mProtobufHandler->prepareProtobufRequest(GarminQuickReplies::listChanged());
+    if (replies)
+        sendMessage("QUICK REPLIES CHANGED", replies->getOutgoingMessage());
 }

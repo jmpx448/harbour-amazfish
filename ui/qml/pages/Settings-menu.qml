@@ -49,6 +49,9 @@ PageListPL {
             else if (name === qsTr("Weather")) {
                 return supportsFeatureRefresh(Amazfish.FEATURE_WEATHER)
             }
+            else if (name === qsTr("Quick replies")) {
+                return supportsFeatureRefresh(Amazfish.FEATURE_NOTIFICATIONREPLIES)
+            }
             else {
                 return true
             }
@@ -66,6 +69,7 @@ PageListPL {
             append({"icon": styler.iconLevels, "name": qsTr("Application Settings"), "url": "Settings-app.qml"});
             append({"icon": styler.iconAlarm, "name": qsTr("Alarms"), "url": "Settings-alarms.qml"});
             append({"icon": styler.iconNotifications, "name": qsTr("Notifications"), "url": "Settings-notifications.qml"});
+            append({"icon": styler.iconNotifications, "name": qsTr("Quick replies"), "url": "Settings-quickreplies.qml"});
             append({"icon": styler.iconWeather, "name": qsTr("Weather"), "url": "AddCityPage.qml"});
             append({"icon": styler.iconStrava, "name": qsTr("Strava"), "url": "StravaSettingsPage.qml"});
             append({"icon": styler.iconStrava, "name": qsTr("FitTrackee"), "url": "FitTrackeeSettingsPage.qml"});

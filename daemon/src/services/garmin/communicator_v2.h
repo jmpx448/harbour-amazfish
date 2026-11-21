@@ -128,6 +128,8 @@ public:
     bool sendMessage(const QString& taskName, const QByteArray& message);
     // A protobuf answer to the watch's request requestId, in chunks the watch acknowledges.
     void sendProtobufResponse(quint16 requestId, const QByteArray& protobuf);
+    // Tells the watch that the quick reply list changed: it then asks for the list.
+    void sendQuickRepliesChanged();
     // Notification or app attributes (NotificationData) in chunks of 300 bytes, the next one
     // when the watch has acknowledged the previous one (as Gadgetbridge does). The watch
     // ignores a long notification sent in one piece.

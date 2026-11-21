@@ -37,11 +37,16 @@ Amazfish::Features GarminDevice::supportedFeatures() const
 
     //HRM and steps should be supported on all devices
 
-    return Amazfish::Feature::FEATURE_NONE
+    Amazfish::Features features = Amazfish::Feature::FEATURE_NONE
         | Amazfish::Feature::FEATURE_HRM
         | Amazfish::Feature::FEATURE_STEPS
         | Amazfish::Feature::FEATURE_ALERT
         | Amazfish::Feature::FEATURE_WEATHER;
+#ifdef MER_EDITION_SAILFISH
+    // Replies use the nemo notifications' remote actions.
+    features |= Amazfish::Feature::FEATURE_NOTIFICATIONREPLIES;
+#endif
+    return features;
 }
 
 
@@ -531,4 +536,6 @@ void GarminDevice::applyDeviceSetting(Amazfish::Settings s)
         else
             mCommunicator->closeService(Service::RealtimeHr);
     }
+    if (s == Amazfish::Settings::SETTING_QUICK_REPLIES && mCommunicator)
+        mCommunicator->sendQuickRepliesChanged();
 }

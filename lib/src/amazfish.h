@@ -23,7 +23,9 @@ public:
         FEATURE_BUTTON_ACTION = 256,
         FEATURE_SCREENSHOT = 512,
         FEATURE_FILE_INSTALL = 1024,
-        FEATURE_SPO2 = 2048
+        FEATURE_SPO2 = 2048,
+        // 4096 is FEATURE_AGPS in vivia's Garmin branch.
+        FEATURE_NOTIFICATIONREPLIES = 8192 // quick replies to phone notifications from the watch
     };
     Q_ENUM(Feature)
     Q_DECLARE_FLAGS(Features, Feature);
@@ -60,7 +62,8 @@ public:
         SETTING_DEVICE_TIME,
         SETTING_DEVICE_UNIT,
         SETTING_DISCONNECT_NOTIFICATION,
-        SETTING_DEVICE_REALTIME_HRM_MEASUREMENT
+        SETTING_DEVICE_REALTIME_HRM_MEASUREMENT,
+        SETTING_QUICK_REPLIES
     };
     Q_ENUM(Settings)
 
