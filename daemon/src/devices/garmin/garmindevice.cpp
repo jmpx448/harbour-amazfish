@@ -89,6 +89,12 @@ void GarminDevice::sendAlert(const Amazfish::WatchNotification &notification)
         else if (notification.appName=="Calendar")
             note.notificationType=NotificationType::GenericCalendar;
         else note.notificationType = NotificationType::Generic;
+        // A notification that can be answered is a message: the watch offers its reply list only
+        // for messages (category SMS, as Gadgetbridge sends chat apps).
+        if (!notification.replyLabel.isEmpty()) {
+            note.notificationType = NotificationType::GenericChat;
+            qInfo() << Q_FUNC_INFO << "Garmin: notification" << notification.id << "of" << notification.appName << "can be answered";
+        }
         // The watch replaces a notification it already has with the same id. Chat apps (Jolla
         // Messages, Threesea) keep one notification per conversation and replace its text with
         // each new message, so a chat message gets a new id on the watch and the earlier
@@ -114,6 +120,9 @@ void GarminDevice::sendAlert(const Amazfish::WatchNotification &notification)
         }
         // Without a banner on the phone, an update changes the notification on the watch quietly.
         note.quietUpdate = update && !notification.preview;
+        note.replyTitle = notification.replyLabel;
+        // The watch asks for the actions (Dismiss and Reply) only when the notification says it has them.
+        note.hasActions = !note.replyTitle.isEmpty();
         mNotificationHandler->onNotification(note);
     }
     else qDebug() << Q_FUNC_INFO << "Garmin: No notification handler!";
@@ -249,6 +258,18 @@ void GarminDevice::phoneAlarmStopped(quint32 cookie)
         mNotificationHandler->removeNotification(mAlarmNotificationIds.take(cookie));
 }
 
+void GarminDevice::onNotificationReplyChosen(qint32 notificationId, const QString &text)
+{
+    // The watch's id back to the phone notification it was sent for.
+    for (auto it = mWatchNotificationIds.constBegin(); it != mWatchNotificationIds.constEnd(); ++it) {
+        if (it.value().contains(notificationId)) {
+            emit notificationReply(quint32(it.key()), text);
+            return;
+        }
+    }
+    qInfo() << Q_FUNC_INFO << "No phone notification for watch notification" << notificationId;
+}
+
 void GarminDevice::onNotificationCustomAction(qint32 notificationId, int index)
 {
     const quint32 cookie = mAlarmNotificationIds.key(notificationId, 0);
@@ -361,6 +382,7 @@ QBLEService *GarminDevice::drv_createService(const QString &uuid, const QString 
         connect(com.data(), &CommunicatorV2::findPhoneCancelled, this, &GarminDevice::onFindPhoneCancelled, Qt::UniqueConnection);
         connect(com.data(), &CommunicatorV2::musicControlCommand, this, &GarminDevice::onMusicControlCommand, Qt::UniqueConnection);
         connect(mNotificationHandler.data(), &GarminNotificationHandler::customAction, this, &GarminDevice::onNotificationCustomAction, Qt::UniqueConnection);
+        connect(mNotificationHandler.data(), &GarminNotificationHandler::replyChosen, this, &GarminDevice::onNotificationReplyChosen, Qt::UniqueConnection);
         setConnectionState("authenticated");
         return com.data();
     }

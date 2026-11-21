@@ -53,6 +53,7 @@ public slots:
     void onFindPhoneCancelled();
     void onMusicControlCommand(quint8 command);
     void onNotificationCustomAction(qint32 notificationId, int index);
+    void onNotificationReplyChosen(qint32 notificationId, const QString &text);
 
 signals:
     void sendAlertToDevice(NotificationSpec &note);

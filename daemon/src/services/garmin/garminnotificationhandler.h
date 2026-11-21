@@ -79,6 +79,8 @@ public:
         quint8 position;
     };
     QList<CustomAction> customActions;
+    // The phone app can take a quick reply: the watch offers its reply list under this button.
+    QString replyTitle;
 
     static NotificationSpec create(qint32 id, NotificationType type)
     {
@@ -264,6 +266,8 @@ signals:
     void rejectIncomingCall();
     // The button customActions[index] of a notification was pressed on the watch.
     void customAction(qint32 notificationId, int index);
+    // A reply chosen on the watch (from the list the watch got with the canned list response).
+    void replyChosen(qint32 notificationId, const QString &text);
 };
 
 #endif //_GARMINNOTIFICATIONHANDLER_H

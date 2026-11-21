@@ -9,6 +9,7 @@
 #include "garminstepsmessage.h"
 #include "amazfishconfig.h"
 #include "garminhttpproxy.h"
+#include "garminquickreplies.h"
 #include "garmindevicestatusmessage.h"
 
 #include <QtCore/QStringList>
@@ -815,6 +816,10 @@ void CommunicatorV2::processRegisterMlResp(const QByteArray& payload) {
     if (mBatteryRequestPending && service == Service::GFDI) {
         mBatteryRequestPending = false;
         getBatteryLevel();
+        // The watch fetches the quick replies again (they may have changed in the settings).
+        QSharedPointer<GarminProtobufMessage> replies = mProtobufHandler->prepareProtobufRequest(GarminQuickReplies::listChanged());
+        if (replies)
+            sendMessage("QUICK REPLIES CHANGED", replies->getOutgoingMessage());
     }
 
     // Register callback services

@@ -106,6 +106,8 @@ public:
     Q_SIGNAL void deviceEvent(Event event);
     Q_SIGNAL void weatherRequested();
     Q_SIGNAL void phoneAlarmResponse(quint32 cookie, bool snooze);
+    // A quick reply chosen on the watch to the phone notification nid (WatchNotification::replyLabel).
+    Q_SIGNAL void notificationReply(quint32 nid, const QString &text);
 
 protected:
     bool m_pairing = false;

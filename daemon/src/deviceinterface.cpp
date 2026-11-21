@@ -69,6 +69,7 @@ DeviceInterface::DeviceInterface()
         connect(m_device, &AbstractDevice::deviceEvent, this, &DeviceInterface::deviceEvent, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::weatherRequested, this, &DeviceInterface::onWeatherRequested, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::phoneAlarmResponse, &m_phoneAlarms, &PhoneAlarms::respond, Qt::UniqueConnection);
+        connect(m_device, &AbstractDevice::notificationReply, this, &DeviceInterface::onNotificationReply, Qt::UniqueConnection);
     }
 
     //Create the DBUS HRM Interface
@@ -219,6 +220,7 @@ QString DeviceInterface::pair(const QString &name, const QString &deviceType, co
         connect(m_device, &AbstractDevice::deviceEvent, this, &DeviceInterface::deviceEvent, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::weatherRequested, this, &DeviceInterface::onWeatherRequested, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::phoneAlarmResponse, &m_phoneAlarms, &PhoneAlarms::respond, Qt::UniqueConnection);
+        connect(m_device, &AbstractDevice::notificationReply, this, &DeviceInterface::onNotificationReply, Qt::UniqueConnection);
         m_device->pair();
         m_autoreconnect = true;
         return "pairing";
@@ -286,6 +288,13 @@ void DeviceInterface::onNotification(watchfish::Notification *notification)
     n.body = notification->body();
     n.category = notification->category();
     n.preview = !notification->previewSummary().isEmpty() || !notification->previewBody().isEmpty();
+    // A quick reply (nemo "input" action, e.g. Threesea's and YAST's Reply): the watch can answer it.
+    const QString replyAction = notification->replyAction();
+    if (!replyAction.isEmpty()) {
+        n.replyLabel = notification->actionDisplayName(replyAction);
+        if (n.replyLabel.isEmpty())
+            n.replyLabel = tr("Reply");
+    }
 
     QVariantMap notificationSettings = AmazfishConfig::instance()->notificationSettings();
 
@@ -319,6 +328,19 @@ void DeviceInterface::onNotification(watchfish::Notification *notification)
             m_notificationBuffer.dequeue();
         }
     }
+}
+
+void DeviceInterface::onNotificationReply(quint32 nid, const QString &text)
+{
+    // The notification may be gone (read or closed on the phone): then the reply is not sent.
+    watchfish::Notification *notification = m_notificationMonitor.getNotification(nid);
+    const QString action = notification ? notification->replyAction() : QString();
+    if (action.isEmpty() || text.trimmed().isEmpty()) {
+        qInfo() << Q_FUNC_INFO << "No notification" << nid << "to reply to";
+        return;
+    }
+    qInfo() << Q_FUNC_INFO << "Reply from the watch to" << notification->appName() << "length" << text.size();
+    notification->invokeAction(action, text);
 }
 
 void DeviceInterface::onNotificationClosed(quint32 nid, quint32 reason)

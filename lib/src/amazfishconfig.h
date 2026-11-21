@@ -197,6 +197,8 @@ public:
     MAP_OPTION(QStringLiteral("app/notificationSettings"), notificationSettings, setNotificationSettings, QVariantMap())
     // Names of one's own for apps on the watch, keyed as notificationSettings; empty: no name.
     MAP_OPTION(QStringLiteral("app/notificationNames"), notificationNames, setNotificationNames, QVariantMap())
+    // Quick replies offered on the watch, one per line; empty: the built-in ones.
+    STRING_OPTION(QStringLiteral("app/quickReplies"), quickReplies, setQuickReplies, "")
 
 private:
     using signal_ptr = void(AmazfishConfig::*)();

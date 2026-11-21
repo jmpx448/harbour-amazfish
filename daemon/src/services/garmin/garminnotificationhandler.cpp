@@ -149,6 +149,16 @@ void GarminNotificationHandler::onNotificationPerformAction(const NotificationCo
                 return;
             case (quint8)NotificationAction::REPLY_INCOMING_CALL:
                 return;
+            case (quint8)NotificationAction::REPLY_MESSAGES: {
+                // [action][text, NUL-terminated] (Gadgetbridge NotificationControlMessage).
+                QByteArray text = msg.data.mid(1);
+                const int end = text.indexOf('\0');
+                if (end >= 0)
+                    text.truncate(end);
+                if (!text.isEmpty())
+                    emit replyChosen(msg.notificationId, QString::fromUtf8(text));
+                return;
+            }
             default:
                 // Unknonw action, ignoring
                 return;

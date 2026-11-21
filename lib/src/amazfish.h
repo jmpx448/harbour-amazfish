@@ -93,6 +93,7 @@ public:
         QString category; // e.g. x-nemo.messaging.im for a chat message
         bool preview = false; // the phone shows a banner for it
         QString appLabel; // the app's name on the watch (notification settings); empty: none
+        QString replyLabel; // the app's quick reply button ("Reply"); empty: it cannot be answered
 
         QVariantMap toQVariantMap() const {
             QVariantMap map;
@@ -104,6 +105,7 @@ public:
             map["category"] = category;
             map["preview"] = preview;
             map["appLabel"] = appLabel;
+            map["replyLabel"] = replyLabel;
             return map;
         }
 
@@ -117,6 +119,7 @@ public:
             n.category = map.value("category").toString();
             n.preview = map.value("preview").toBool();
             n.appLabel = map.value("appLabel").toString();
+            n.replyLabel = map.value("replyLabel").toString();
             return n;
         }
     };

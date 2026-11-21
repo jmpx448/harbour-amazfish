@@ -4,6 +4,7 @@
 #include "garmincalendarmessage.h"
 #include "garminhttpproxy.h"
 #include "protobuftools.h"
+#include "garminquickreplies.h"
 
 const int MAX_CHUNK_SIZE = 375;
 
@@ -136,6 +137,20 @@ QSharedPointer<GarminProtobufMessage> ProtobufHandler::processIncoming(QSharedPo
              if (mCommunicator && mCommunicator->httpProxy()
                      && parseField(protobufPayload, 0, field, type, service, next))
                  processed = mCommunicator->httpProxy()->handleService(quint16(message->getRequestId()), service);
+         }
+         if (fieldNumber==16 && wireType ==2) {
+             // SMS notification service: the watch asks for its quick reply list.
+             quint32 field;
+             quint8 type;
+             QByteArray service;
+             int next;
+             if (mCommunicator && parseField(protobufPayload, 0, field, type, service, next)) {
+                 const QByteArray answer = GarminQuickReplies::answerRequest(service);
+                 if (!answer.isEmpty()) {
+                     mCommunicator->sendProtobufResponse(quint16(message->getRequestId()), answer);
+                     processed = true;
+                 }
+             }
          }
          if (fieldNumber==7 && wireType ==2) {
              // Data transfer service: the watch downloads an answer it asked to get by data transfer.

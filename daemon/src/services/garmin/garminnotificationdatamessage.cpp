@@ -124,10 +124,12 @@ QByteArray encodeNotificationActionsString(NotificationSpec notificationSpec) {
          return outputStream;
      }
 
-     outputStream.append(char(1)); // One action
+     // A notification the phone app can answer also gets Reply: the watch then shows its reply list.
+     const bool reply = !notificationSpec.replyTitle.isEmpty();
+     outputStream.append(char(reply ? 2 : 1));
      outputStream.append(encodeNotificationAction(NotificationAction::DISMISS_NOTIFICATION, QObject::tr("Dismiss")));
-     //Reply not yet working
-     //outputStream.append(encodeNotificationAction(NotificationAction::REPLY_MESSAGES, "Reply"));
+     if (reply)
+         outputStream.append(encodeNotificationAction(NotificationAction::REPLY_MESSAGES, notificationSpec.replyTitle));
      return outputStream;
 }
 
