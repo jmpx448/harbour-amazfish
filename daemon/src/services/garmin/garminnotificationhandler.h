@@ -60,8 +60,10 @@ public:
     QString sourceName;
 
     quint64 when;                 // UNIX timestamp (seconds)
-    bool hasActions;
-    bool hasPicture;
+    // Without actions the watch does not ask for them (NotificationUpdate phone flag NEW_ACTIONS):
+    // it shows only its own Dismiss.
+    bool hasActions = false;
+    bool hasPicture = false;
 
     QElapsedTimer timestamp;
     bool retrieved;
