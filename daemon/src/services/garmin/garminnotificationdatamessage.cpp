@@ -1,4 +1,5 @@
 #include "garminnotificationdatamessage.h"
+#include <QCoreApplication>
 
 
 
@@ -127,7 +128,7 @@ QByteArray encodeNotificationActionsString(NotificationSpec notificationSpec) {
      // A notification the phone app can answer also gets Reply: the watch then shows its reply list.
      const bool reply = !notificationSpec.replyTitle.isEmpty();
      outputStream.append(char(reply ? 2 : 1));
-     outputStream.append(encodeNotificationAction(NotificationAction::DISMISS_NOTIFICATION, QObject::tr("Dismiss")));
+     outputStream.append(encodeNotificationAction(NotificationAction::DISMISS_NOTIFICATION, QCoreApplication::translate("GarminDevice", "Dismiss")));
      if (reply)
          outputStream.append(encodeNotificationAction(NotificationAction::REPLY_MESSAGES, notificationSpec.replyTitle));
      return outputStream;
