@@ -339,6 +339,9 @@ void DeviceInterface::onNotificationReply(quint32 nid, const QString &text)
     }
     qInfo() << Q_FUNC_INFO << "Reply from the watch to" << notification->appName() << "length" << text.size();
     notification->invokeAction(action, text);
+    // A reply from the phone's notification closes it; do the same for a reply from the watch. The
+    // watch then also removes the notification (and for a chat the other messages of the conversation).
+    notification->close();
 }
 
 void DeviceInterface::onNotificationClosed(quint32 nid, quint32 reason)
