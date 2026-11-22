@@ -289,12 +289,10 @@ void DeviceInterface::onNotification(watchfish::Notification *notification)
     n.category = notification->category();
     n.preview = !notification->previewSummary().isEmpty() || !notification->previewBody().isEmpty();
     // A quick reply (nemo "input" action, e.g. Threesea's and YAST's Reply): the watch can answer it.
-    const QString replyAction = notification->replyAction();
-    if (!replyAction.isEmpty()) {
-        n.replyLabel = notification->actionDisplayName(replyAction);
-        if (n.replyLabel.isEmpty())
-            n.replyLabel = tr("Reply");
-    }
+    // The button gets Amazfish's own label, so it is the same for every app and in the phone's
+    // language (some apps name the action only in English).
+    if (!notification->replyAction().isEmpty())
+        n.replyLabel = tr("Reply");
 
     QVariantMap notificationSettings = AmazfishConfig::instance()->notificationSettings();
 
