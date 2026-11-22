@@ -133,6 +133,7 @@ private:
     Q_SLOT void onNotification(watchfish::Notification *notification);
     Q_SLOT void onNotificationClosed(quint32 nid, quint32 reason);
     Q_SLOT void onNotificationReply(quint32 nid, const QString &text);
+    Q_SLOT void onNotificationDismissed(quint32 nid);
     Q_SLOT void onRingingChanged();
     Q_SLOT void onAlarmDialogOpened(quint32 cookie, const QString &title, bool canSnooze);
     Q_SLOT void onPhoneAlarmStopped(quint32 cookie);

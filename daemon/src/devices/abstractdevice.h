@@ -108,6 +108,8 @@ public:
     Q_SIGNAL void phoneAlarmResponse(quint32 cookie, bool snooze);
     // A quick reply chosen on the watch to the phone notification nid (WatchNotification::replyLabel).
     Q_SIGNAL void notificationReply(quint32 nid, const QString &text);
+    // The phone notification nid was dismissed on the watch.
+    Q_SIGNAL void notificationDismissed(quint32 nid);
 
 protected:
     bool m_pairing = false;

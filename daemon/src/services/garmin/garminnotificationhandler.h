@@ -268,6 +268,8 @@ signals:
     void customAction(qint32 notificationId, int index);
     // A reply chosen on the watch (from the list the watch got with the canned list response).
     void replyChosen(qint32 notificationId, const QString &text);
+    // The notification was dismissed on the watch.
+    void dismissed(qint32 notificationId);
 };
 
 #endif //_GARMINNOTIFICATIONHANDLER_H

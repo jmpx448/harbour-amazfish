@@ -140,6 +140,7 @@ void GarminNotificationHandler::onNotificationPerformAction(const NotificationCo
         switch (action) {
             case (quint16)NotificationAction::DISMISS_NOTIFICATION:
                 removeNotification(msg.notificationId);
+                emit dismissed(msg.notificationId);
                 return;
             case (quint8)NotificationAction::ACCEPT_INCOMING_CALL:
                 emit acceptIncomingCall();

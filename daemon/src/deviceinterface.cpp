@@ -70,6 +70,7 @@ DeviceInterface::DeviceInterface()
         connect(m_device, &AbstractDevice::weatherRequested, this, &DeviceInterface::onWeatherRequested, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::phoneAlarmResponse, &m_phoneAlarms, &PhoneAlarms::respond, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::notificationReply, this, &DeviceInterface::onNotificationReply, Qt::UniqueConnection);
+        connect(m_device, &AbstractDevice::notificationDismissed, this, &DeviceInterface::onNotificationDismissed, Qt::UniqueConnection);
     }
 
     //Create the DBUS HRM Interface
@@ -221,6 +222,7 @@ QString DeviceInterface::pair(const QString &name, const QString &deviceType, co
         connect(m_device, &AbstractDevice::weatherRequested, this, &DeviceInterface::onWeatherRequested, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::phoneAlarmResponse, &m_phoneAlarms, &PhoneAlarms::respond, Qt::UniqueConnection);
         connect(m_device, &AbstractDevice::notificationReply, this, &DeviceInterface::onNotificationReply, Qt::UniqueConnection);
+        connect(m_device, &AbstractDevice::notificationDismissed, this, &DeviceInterface::onNotificationDismissed, Qt::UniqueConnection);
         m_device->pair();
         m_autoreconnect = true;
         return "pairing";
@@ -341,6 +343,16 @@ void DeviceInterface::onNotificationReply(quint32 nid, const QString &text)
     notification->invokeAction(action, text);
     // A reply from the phone's notification closes it; do the same for a reply from the watch. The
     // watch then also removes the notification (and for a chat the other messages of the conversation).
+    notification->close();
+}
+
+void DeviceInterface::onNotificationDismissed(quint32 nid)
+{
+    // Dismissed on the watch: close the phone notification too. The notification may already be gone.
+    watchfish::Notification *notification = m_notificationMonitor.getNotification(nid);
+    if (!notification)
+        return;
+    qInfo() << Q_FUNC_INFO << "Dismissed on the watch:" << notification->appName();
     notification->close();
 }
 

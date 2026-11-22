@@ -54,6 +54,9 @@ public slots:
     void onMusicControlCommand(quint8 command);
     void onNotificationCustomAction(qint32 notificationId, int index);
     void onNotificationReplyChosen(qint32 notificationId, const QString &text);
+    void onNotificationDismissed(qint32 notificationId);
+    // The phone notification a watch notification was sent for, 0 if none.
+    quint32 phoneNotificationId(qint32 watchId) const;
 
 signals:
     void sendAlertToDevice(NotificationSpec &note);

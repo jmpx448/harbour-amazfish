@@ -263,16 +263,30 @@ void GarminDevice::phoneAlarmStopped(quint32 cookie)
         mNotificationHandler->removeNotification(mAlarmNotificationIds.take(cookie));
 }
 
+quint32 GarminDevice::phoneNotificationId(qint32 watchId) const
+{
+    for (auto it = mWatchNotificationIds.constBegin(); it != mWatchNotificationIds.constEnd(); ++it) {
+        if (it.value().contains(watchId))
+            return quint32(it.key());
+    }
+    return 0;
+}
+
 void GarminDevice::onNotificationReplyChosen(qint32 notificationId, const QString &text)
 {
-    // The watch's id back to the phone notification it was sent for.
-    for (auto it = mWatchNotificationIds.constBegin(); it != mWatchNotificationIds.constEnd(); ++it) {
-        if (it.value().contains(notificationId)) {
-            emit notificationReply(quint32(it.key()), text);
-            return;
-        }
-    }
-    qInfo() << Q_FUNC_INFO << "No phone notification for watch notification" << notificationId;
+    const quint32 nid = phoneNotificationId(notificationId);
+    if (nid != 0)
+        emit notificationReply(nid, text);
+    else
+        qInfo() << Q_FUNC_INFO << "No phone notification for watch notification" << notificationId;
+}
+
+void GarminDevice::onNotificationDismissed(qint32 notificationId)
+{
+    // Dismissed on the watch: close it on the phone too, as Gadgetbridge does.
+    const quint32 nid = phoneNotificationId(notificationId);
+    if (nid != 0)
+        emit notificationDismissed(nid);
 }
 
 void GarminDevice::onNotificationCustomAction(qint32 notificationId, int index)
@@ -388,6 +402,7 @@ QBLEService *GarminDevice::drv_createService(const QString &uuid, const QString 
         connect(com.data(), &CommunicatorV2::musicControlCommand, this, &GarminDevice::onMusicControlCommand, Qt::UniqueConnection);
         connect(mNotificationHandler.data(), &GarminNotificationHandler::customAction, this, &GarminDevice::onNotificationCustomAction, Qt::UniqueConnection);
         connect(mNotificationHandler.data(), &GarminNotificationHandler::replyChosen, this, &GarminDevice::onNotificationReplyChosen, Qt::UniqueConnection);
+        connect(mNotificationHandler.data(), &GarminNotificationHandler::dismissed, this, &GarminDevice::onNotificationDismissed, Qt::UniqueConnection);
         setConnectionState("authenticated");
         return com.data();
     }
