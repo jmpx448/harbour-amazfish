@@ -3,6 +3,7 @@
 
 namespace {
 const quint32 SMART_REALTIME_SETTINGS = 42;
+const char *LOCALE = "fi_FI";
 
 QByteArray smart(const QByteArray &service)
 {
@@ -16,10 +17,32 @@ QByteArray smart(const QByteArray &service)
 QByteArray GarminRealtimeSettings::initRequest()
 {
     QByteArray init;
-    addByteArray(init, 1, QByteArray("fi_FI"));
+    addByteArray(init, 1, QByteArray(LOCALE));
     addByteArray(init, 2, QByteArray("us"));
     QByteArray service;
     addByteArray(service, 8, init);
+    return smart(service);
+}
+
+// ScreenDefinitionRequest (service field 1): screenId 1, unk2 2, locale 3.
+QByteArray GarminRealtimeSettings::definitionRequest(quint32 screenId)
+{
+    QByteArray request;
+    addVarint(request, 1, screenId);
+    addVarint(request, 2, 0);
+    addByteArray(request, 3, QByteArray(LOCALE));
+    QByteArray service;
+    addByteArray(service, 1, request);
+    return smart(service);
+}
+
+// ScreenStateRequest (service field 3): screenId 1.
+QByteArray GarminRealtimeSettings::stateRequest(quint32 screenId)
+{
+    QByteArray request;
+    addVarint(request, 1, screenId);
+    QByteArray service;
+    addByteArray(service, 3, request);
     return smart(service);
 }
 

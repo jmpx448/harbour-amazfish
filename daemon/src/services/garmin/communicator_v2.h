@@ -128,6 +128,10 @@ public:
     bool sendMessage(const QString& taskName, const QByteArray& message);
     // A protobuf answer to the watch's request requestId, in chunks the watch acknowledges.
     void sendProtobufResponse(quint16 requestId, const QByteArray& protobuf);
+    // A protobuf request of our own (Smart message) to the watch.
+    void sendProtobufRequest(const QString& taskName, const QByteArray& protobuf);
+    // Smart.realtime_settings_service from the watch: to the settings tool when it is on.
+    void realtimeSettingsReceived(const QByteArray& service);
     // Tells the watch that the quick reply list changed: it then asks for the list.
     void sendQuickRepliesChanged();
     // Phone do not disturb -> watch focus mode: Sleep when the do not disturb schedule
@@ -225,6 +229,7 @@ public slots:
     void getBatteryLevel();
 
 private:
+    class GarminSettingsTool *mSettingsTool = nullptr;
     QTimer *mFocusTimer = nullptr;
     bool mFocusReady = false;
 #ifdef MER_EDITION_SAILFISH

@@ -11,6 +11,7 @@
 #include "garminhttpproxy.h"
 #include "garminquickreplies.h"
 #include "garminrealtimesettings.h"
+#include "garminsettingstool.h"
 #ifdef MER_EDITION_SAILFISH
 #include <MGConfItem>
 #endif
@@ -824,6 +825,11 @@ void CommunicatorV2::processRegisterMlResp(const QByteArray& payload) {
         sendQuickRepliesChanged();
         mFocusReady = true;
         followDoNotDisturb();
+        if (GarminSettingsTool::enabled()) {
+            if (!mSettingsTool)
+                mSettingsTool = new GarminSettingsTool(this);
+            mSettingsTool->connected();
+        }
     }
 
     // Register callback services
@@ -1061,6 +1067,8 @@ void CommunicatorV2::dispose() {
     mState->serviceCallbacks.clear();
     mServicesResolved = false;
     mFocusReady = false;
+    if (mSettingsTool)
+        mSettingsTool->disconnected();
     if (!isFirstConnect) {
         isFirstConnect = true;    mConnected = false;
 
@@ -1356,9 +1364,7 @@ void CommunicatorV2::followDoNotDisturb()
         connect(mDndByScheduleItem, &MGConfItem::valueChanged, mFocusTimer, static_cast<void (QTimer::*)()>(&QTimer::start));
     }
     // Opens the settings menu session first, once per connection (as Gadgetbridge does).
-    QSharedPointer<GarminProtobufMessage> init = mProtobufHandler->prepareProtobufRequest(GarminRealtimeSettings::initRequest());
-    if (init)
-        sendMessage("REALTIME SETTINGS INIT", init->getOutgoingMessage());
+    sendProtobufRequest(QStringLiteral("REALTIME SETTINGS INIT"), GarminRealtimeSettings::initRequest());
     mFocusTimer->start();
 #endif
 }
@@ -1371,23 +1377,28 @@ void CommunicatorV2::applyFocusMode()
     const bool dnd = mDndItem->value(false).toBool();
     const quint32 wanted = dnd ? (mDndByScheduleItem->value(false).toBool() ? GarminRealtimeSettings::FOCUS_SLEEP : GarminRealtimeSettings::FOCUS_THEATER) : 0;
     const quint32 current = mFocusSetItem->value(0).toUInt();
-    if (current && current != wanted) {
-        QSharedPointer<GarminProtobufMessage> off = mProtobufHandler->prepareProtobufRequest(
-                    GarminRealtimeSettings::switchChangeRequest(current, 0, false));
-        if (off)
-            sendMessage("FOCUS MODE OFF", off->getOutgoingMessage());
-    }
+    if (current && current != wanted)
+        sendProtobufRequest(QStringLiteral("FOCUS MODE OFF"), GarminRealtimeSettings::switchChangeRequest(current, 0, false));
     // Sent also when already set: the watch may have been turned off or the mode changed there.
-    if (wanted) {
-        QSharedPointer<GarminProtobufMessage> on = mProtobufHandler->prepareProtobufRequest(
-                    GarminRealtimeSettings::switchChangeRequest(wanted, 0, true));
-        if (on)
-            sendMessage("FOCUS MODE ON", on->getOutgoingMessage());
-    }
+    if (wanted)
+        sendProtobufRequest(QStringLiteral("FOCUS MODE ON"), GarminRealtimeSettings::switchChangeRequest(wanted, 0, true));
     if (current != wanted)
         mFocusSetItem->set(wanted);
     qInfo() << Q_FUNC_INFO << "Garmin: do not disturb" << dnd << "focus mode" << wanted;
 #endif
+}
+
+void CommunicatorV2::sendProtobufRequest(const QString &taskName, const QByteArray &protobuf)
+{
+    QSharedPointer<GarminProtobufMessage> request = mProtobufHandler->prepareProtobufRequest(protobuf);
+    if (request)
+        sendMessage(taskName, request->getOutgoingMessage());
+}
+
+void CommunicatorV2::realtimeSettingsReceived(const QByteArray &service)
+{
+    if (mSettingsTool)
+        mSettingsTool->received(service);
 }
 
 void CommunicatorV2::sendQuickRepliesChanged()

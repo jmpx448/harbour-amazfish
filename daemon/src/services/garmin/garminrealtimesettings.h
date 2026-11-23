@@ -4,7 +4,8 @@
 #include <QByteArray>
 
 // Smart.realtime_settings_service (field 42; Gadgetbridge's gdi_realtime_settings.proto): the
-// phone can change the watch's settings menu. Only switches are used here (focus modes).
+// phone can read and change the watch's settings menu. Amazfish itself only turns focus modes on
+// and off; GarminSettingsTool reads the menu.
 class GarminRealtimeSettings
 {
 public:
@@ -16,6 +17,8 @@ public:
     };
 
     static QByteArray initRequest();
+    static QByteArray definitionRequest(quint32 screenId);
+    static QByteArray stateRequest(quint32 screenId);
     static QByteArray switchChangeRequest(quint32 screenId, quint32 entryId, bool enabled);
 };
 
