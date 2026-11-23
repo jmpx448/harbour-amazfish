@@ -23,7 +23,7 @@ Name:       harbour-amazfish
 
 Summary:    Watch interface application
 Version:    3.0.0
-Release:    1.jolla36
+Release:    1.jolla37
 Group:      QtQt
 License:    GPLv3
 URL:        https://piggz.co.uk
