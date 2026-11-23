@@ -108,6 +108,18 @@ QSharedPointer<GarminProtobufMessage> ProtobufHandler::processIncoming(QSharedPo
                 << "(wire type:" << wireType << ") Payload: " << protobufPayload.toHex();
 
         bool processed=false;
+        {
+            // Smart.realtime_settings_service (field 42: a two-byte tag, so fieldNumber above does
+            // not see it): the answers to the focus mode changes, nothing to do with them.
+            quint32 field;
+            quint8 type;
+            QByteArray service;
+            int next;
+            if (parseField(protobufPayload, 0, field, type, service, next) && field == 42 && type == 2) {
+                qDebug() << Q_FUNC_INFO << "Garmin: realtime settings answer" << service.toHex();
+                processed = true;
+            }
+        }
         if (fieldNumber==8 && wireType ==2) {
              // Device Status Message
              processed = true;

@@ -130,6 +130,10 @@ public:
     void sendProtobufResponse(quint16 requestId, const QByteArray& protobuf);
     // Tells the watch that the quick reply list changed: it then asks for the list.
     void sendQuickRepliesChanged();
+    // Phone do not disturb -> watch focus mode: Sleep when the do not disturb schedule
+    // (dnd-schedule) turned it on, Theater when turned on by hand.
+    void followDoNotDisturb();
+    void applyFocusMode();
     // Notification or app attributes (NotificationData) in chunks of 300 bytes, the next one
     // when the watch has acknowledged the previous one (as Gadgetbridge does). The watch
     // ignores a long notification sent in one piece.
@@ -221,6 +225,13 @@ public slots:
     void getBatteryLevel();
 
 private:
+    QTimer *mFocusTimer = nullptr;
+    bool mFocusReady = false;
+#ifdef MER_EDITION_SAILFISH
+    class MGConfItem *mDndItem = nullptr;
+    class MGConfItem *mDndByScheduleItem = nullptr;
+    class MGConfItem *mFocusSetItem = nullptr;
+#endif
     //  process_handle_management
     void processHandleManagement(const QByteArray& message);
     void processRegisterMlResp(const QByteArray& payload);

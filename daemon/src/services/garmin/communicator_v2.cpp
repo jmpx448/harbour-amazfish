@@ -10,6 +10,10 @@
 #include "amazfishconfig.h"
 #include "garminhttpproxy.h"
 #include "garminquickreplies.h"
+#include "garminrealtimesettings.h"
+#ifdef MER_EDITION_SAILFISH
+#include <MGConfItem>
+#endif
 #include "garmindevicestatusmessage.h"
 
 #include <QtCore/QStringList>
@@ -818,6 +822,8 @@ void CommunicatorV2::processRegisterMlResp(const QByteArray& payload) {
         getBatteryLevel();
         // The watch fetches the quick replies again (they may have changed in the settings).
         sendQuickRepliesChanged();
+        mFocusReady = true;
+        followDoNotDisturb();
     }
 
     // Register callback services
@@ -1054,6 +1060,7 @@ void CommunicatorV2::dispose() {
     mState->serviceByHandle.clear();
     mState->serviceCallbacks.clear();
     mServicesResolved = false;
+    mFocusReady = false;
     if (!isFirstConnect) {
         isFirstConnect = true;    mConnected = false;
 
@@ -1330,6 +1337,57 @@ void CommunicatorV2::sendProtobufResponseChunk(quint16 requestId)
     pending.lastOffset = pending.sent;
     pending.sent += chunk.size();
     sendMessage(QStringLiteral("PROTOBUF ANSWER %1").arg(requestId), wrapInGfdiEnvelope(MessageId::ProtobufResponse, payload));
+}
+
+void CommunicatorV2::followDoNotDisturb()
+{
+#ifdef MER_EDITION_SAILFISH
+    if (!mFocusTimer) {
+        mDndItem = new MGConfItem(QStringLiteral("/lipstick/do_not_disturb"), this);
+        mDndByScheduleItem = new MGConfItem(QStringLiteral("/apps/dnd-schedule/by_schedule"), this);
+        // Which focus mode we turned on (0 = none): only that one is turned off again.
+        mFocusSetItem = new MGConfItem(QStringLiteral("/apps/harbour-amazfish/garmin_focus_by_dnd"), this);
+        // The schedule writes by_schedule just after do_not_disturb: decide once both are there.
+        mFocusTimer = new QTimer(this);
+        mFocusTimer->setSingleShot(true);
+        mFocusTimer->setInterval(1500);
+        connect(mFocusTimer, &QTimer::timeout, this, &CommunicatorV2::applyFocusMode);
+        connect(mDndItem, &MGConfItem::valueChanged, mFocusTimer, static_cast<void (QTimer::*)()>(&QTimer::start));
+        connect(mDndByScheduleItem, &MGConfItem::valueChanged, mFocusTimer, static_cast<void (QTimer::*)()>(&QTimer::start));
+    }
+    // Opens the settings menu session first, once per connection (as Gadgetbridge does).
+    QSharedPointer<GarminProtobufMessage> init = mProtobufHandler->prepareProtobufRequest(GarminRealtimeSettings::initRequest());
+    if (init)
+        sendMessage("REALTIME SETTINGS INIT", init->getOutgoingMessage());
+    mFocusTimer->start();
+#endif
+}
+
+void CommunicatorV2::applyFocusMode()
+{
+#ifdef MER_EDITION_SAILFISH
+    if (!mFocusReady || !mDndItem)
+        return; // applied again when the watch connects
+    const bool dnd = mDndItem->value(false).toBool();
+    const quint32 wanted = dnd ? (mDndByScheduleItem->value(false).toBool() ? GarminRealtimeSettings::FOCUS_SLEEP : GarminRealtimeSettings::FOCUS_THEATER) : 0;
+    const quint32 current = mFocusSetItem->value(0).toUInt();
+    if (current && current != wanted) {
+        QSharedPointer<GarminProtobufMessage> off = mProtobufHandler->prepareProtobufRequest(
+                    GarminRealtimeSettings::switchChangeRequest(current, 0, false));
+        if (off)
+            sendMessage("FOCUS MODE OFF", off->getOutgoingMessage());
+    }
+    // Sent also when already set: the watch may have been turned off or the mode changed there.
+    if (wanted) {
+        QSharedPointer<GarminProtobufMessage> on = mProtobufHandler->prepareProtobufRequest(
+                    GarminRealtimeSettings::switchChangeRequest(wanted, 0, true));
+        if (on)
+            sendMessage("FOCUS MODE ON", on->getOutgoingMessage());
+    }
+    if (current != wanted)
+        mFocusSetItem->set(wanted);
+    qInfo() << Q_FUNC_INFO << "Garmin: do not disturb" << dnd << "focus mode" << wanted;
+#endif
 }
 
 void CommunicatorV2::sendQuickRepliesChanged()
