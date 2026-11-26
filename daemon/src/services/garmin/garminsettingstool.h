@@ -39,6 +39,7 @@ private:
     QTimer *mTimer;
     QFileSystemWatcher *mWatcher = nullptr;
     bool mConnected = false;
+    bool mCommandRetried = false;
 };
 
 #endif

@@ -183,6 +183,13 @@ void GarminSettingsTool::command()
         return;
     const QStringList words = QString::fromUtf8(file.readAll()).simplified().split(' ', QString::SkipEmptyParts);
     file.close();
+    if (words.isEmpty() && !mCommandRetried) {
+        // Created but not yet written (echo > komento): read once more shortly.
+        mCommandRetried = true;
+        QTimer::singleShot(200, this, &GarminSettingsTool::command);
+        return;
+    }
+    mCommandRetried = false;
     file.remove();
     if (words.isEmpty())
         return;
