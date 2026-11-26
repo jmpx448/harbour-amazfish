@@ -13,6 +13,18 @@ QByteArray smart(const QByteArray &service)
 }
 }
 
+// Read with GarminSettingsTool. deviceName is the Bluetooth name ("fenix 8 - 47mm"); the name in
+// the device information is only "fenix". The sleep and theater modes are the 8th and 10th mode
+// on both watches ((index << 16) | base), but the base differs, so the ids are kept per model.
+GarminRealtimeSettings::FocusModes GarminRealtimeSettings::focusModes(const QString &deviceName)
+{
+    if (deviceName.startsWith(QLatin1String("fenix 8"), Qt::CaseInsensitive))
+        return {527445, 658517};
+    if (deviceName.startsWith(QLatin1String("Forerunner 170"), Qt::CaseInsensitive))
+        return {527152, 658224};
+    return {0, 0};
+}
+
 // InitRequest (service field 8): language 1, region 2.
 QByteArray GarminRealtimeSettings::initRequest()
 {

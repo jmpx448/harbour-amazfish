@@ -1375,7 +1375,8 @@ void CommunicatorV2::applyFocusMode()
     if (!mFocusReady || !mDndItem)
         return; // applied again when the watch connects
     const bool dnd = mDndItem->value(false).toBool();
-    const quint32 wanted = dnd ? (mDndByScheduleItem->value(false).toBool() ? GarminRealtimeSettings::FOCUS_SLEEP : GarminRealtimeSettings::FOCUS_THEATER) : 0;
+    const GarminRealtimeSettings::FocusModes modes = GarminRealtimeSettings::focusModes(AmazfishConfig::instance()->pairedName());
+    const quint32 wanted = dnd ? (mDndByScheduleItem->value(false).toBool() ? modes.sleep : modes.theater) : 0;
     const quint32 current = mFocusSetItem->value(0).toUInt();
     if (current && current != wanted)
         sendProtobufRequest(QStringLiteral("FOCUS MODE OFF"), GarminRealtimeSettings::switchChangeRequest(current, 0, false));
@@ -1384,7 +1385,7 @@ void CommunicatorV2::applyFocusMode()
         sendProtobufRequest(QStringLiteral("FOCUS MODE ON"), GarminRealtimeSettings::switchChangeRequest(wanted, 0, true));
     if (current != wanted)
         mFocusSetItem->set(wanted);
-    qInfo() << Q_FUNC_INFO << "Garmin: do not disturb" << dnd << "focus mode" << wanted;
+    qInfo() << Q_FUNC_INFO << "Garmin:" << AmazfishConfig::instance()->pairedName() << "do not disturb" << dnd << "focus mode" << wanted;
 #endif
 }
 
